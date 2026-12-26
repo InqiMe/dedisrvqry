@@ -1,5 +1,9 @@
 # Contributing
 
+Bug reports and wishes are welcome, and there's
+[a short form for each](https://github.com/InqiMe/dedisrvqry/issues/new/choose). If you found a vulnerability, please
+report it privately, as [SECURITY.md](SECURITY.md) describes.
+
 You need Go 1.27 or newer. Clone the repository, and then build and start the program in its folder:
 
 ```sh

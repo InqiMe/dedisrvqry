@@ -6,11 +6,13 @@ with an AMD processor, or for every server with at least 64 GB of RAM and 12 cor
 
 You search on a page in your browser, or from your own programs through a REST API.
 
-| The question | The answer |
-| --- | --- |
-| ![The search form in the browser: country DE, cpu_vendor amd, sort price and limit 1, with the Execute button below](images/question.png) | ![The answer: a server with an AMD Ryzen 7 7700, 8 cores and 48 GB of RAM in Germany for 54.30 euros. The answer is written out further down](images/answer.png) |
+<p>
+  <img src="images/question.png" alt="The search form in the browser: country DE, cpu_vendor amd, sort price and limit 1, with the Execute button below" width="400">
+  <img src="images/answer.png" alt="The answer: a server with an AMD Ryzen 7 7700, 8 cores and 48 GB of RAM in Germany for 54.30 euros. The answer is written out further down" width="400">
+</p>
 
-This server is made up, and the real form has more fields. Hetzner has nothing to do with this project.
+The first picture shows the question, and the second shows the answer. This server is made up, and the real form has
+more fields. Hetzner has nothing to do with this project.
 
 ## Getting started
 
@@ -21,7 +23,9 @@ go install github.com/InqiMe/dedisrvqry@latest
 ~/go/bin/dedisrvqry
 ```
 
-If Go puts programs into a different folder on your computer, start it from there.
+If Go puts programs into a different folder on your computer, start it from there. If the program stops with "address
+already in use", something else is using port 8080. Then start it with `~/go/bin/dedisrvqry -listen 127.0.0.1:8081`, and
+write 8081 instead of 8080 in the addresses below.
 
 Now go to <http://127.0.0.1:8080/docs/> in your browser. Open `GET /v1/offers`, press "Try it out" and fill in what
 you're looking for. For a country or a processor's maker, press "Add string item" first. Then press "Execute".
@@ -45,6 +49,9 @@ All the fields are on the page in your browser and in [`openapi.yaml`](openapi.y
 The program looks up the cores and the year in a table made from Wikipedia. It comes with one and downloads the newest
 one from GitHub once a day, so most new processors reach you without a new installation. If a processor isn't in the
 table yet, you'll still see its server, unless you filter by cores, year or the processor's maker.
+
+Every week, a job on GitHub looks up new processors on Wikipedia and adds them to the table. If one of them is wrong,
+[please report it](https://github.com/InqiMe/dedisrvqry/issues/new/choose).
 
 ## Using it from your own programs
 
@@ -95,6 +102,7 @@ The addresses, and what happens when nobody answers, are in
 
 ## Contributing
 
+If something is wrong or missing, [there's a short form](https://github.com/InqiMe/dedisrvqry/issues/new/choose) for it.
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests, add a processor to the table, or add another list of
 servers.
 

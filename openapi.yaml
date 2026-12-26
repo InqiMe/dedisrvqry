@@ -197,10 +197,10 @@ paths:
       operationId: listCPUs
       summary: See the CPU table
       description: >-
-        The CPUs whose year, cores and threads are known. The data is adapted from English Wikipedia under
-        [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Each entry links to the revision of the Wikipedia
-        page that it was read from. Some Wikipedia pages take a table from another page. The link then shows the table as
-        it is today, which can differ from what was read.
+        The CPUs whose year, cores and threads are known. The program downloads the newest table once a day. The data is
+        adapted from English Wikipedia under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Each entry
+        links to the revision of the Wikipedia page that it was read from. Some Wikipedia pages take a table from another
+        page. The link then shows the table as it is today, which can differ from what was read.
       responses:
         '200':
           description: The whole CPU table with its licence

@@ -43,7 +43,8 @@ fetches it from there:
 
 The request says nothing about you or your searches. GitHub sees the IP address that it comes from, as with every
 download. The program only reads the file as a table and never runs anything from it. There is no switch that turns this
-request off. You can block the address instead. That does no harm, apart from a warning in the log every day.
+request off. You can block the address instead. The program then keeps the table that it came with, and writes a warning
+to its log every day.
 
 The new table counts at once, also for the servers that the program has already read. It is only kept in memory. After a
 restart, the program begins with the table that it came with and downloads the newest one again.
