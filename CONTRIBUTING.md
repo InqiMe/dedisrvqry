@@ -44,10 +44,10 @@ Give every directory as an absolute path, because Go runs the tests in `tests/`.
 
 ## Adding a processor
 
-The table of processors is `internal/cpudata/cpus.csv`. When a server's processor isn't in it, the program logs a
+The table of processors is `cpuwiki/cpus.csv`. When a server's processor isn't in it, the program logs a
 warning that says `unmatched CPU` and gives the name.
 
-1. If the warning says that no family rule applies, add a rule in `internal/cpumatch`, with a case in
+1. If the warning says that no family rule applies, add a rule in `cpuwiki/match.go`, with a case in
    `tests/cpumatch_test.go`. Otherwise the warning names the processor's key.
 2. Add a row with that key to `cpus.csv`. Take everything in it from one revision of one English Wikipedia page, and
    name the page and the revision in the row.
@@ -61,7 +61,7 @@ Read the provider's `robots.txt` and terms first. In the code, such a list is ca
 
 1. Write a package under `internal/source/` that implements `source.Source`, and list it in `source.All`.
 2. Add its host to `TestAllAsksOnlyTheseHosts` in `tests/source_test.go`, and its address with its interval to the table
-   in [docs/requests-to-hetzner.md](docs/requests-to-hetzner.md).
+   in [docs/what-it-downloads.md](docs/what-it-downloads.md).
 3. Add the list's processors to the table, and one of them to `cpumatchTable` in `tests/cpumatch_test.go`. The program
    refuses a list in which no server has a disk, or no server has a processor that it knows.
 4. Run the test with `-record`. It asks Hetzner again too.

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 	"github.com/InqiMe/dedisrvqry/internal/store"
 )
@@ -169,7 +169,7 @@ func newOfferBody(l store.Listing) offerBody {
 	return body
 }
 
-func newEntryBody(entry cputable.Entry) entryBody {
+func newEntryBody(entry cpuwiki.Entry) entryBody {
 	return entryBody{
 		Key:              entry.Key,
 		Vendor:           entry.Vendor,
@@ -202,7 +202,7 @@ func newHealthBody(status string, statuses []collect.Status) healthBody {
 	return healthBody{Status: status, Sources: sources}
 }
 
-func newCPUTableBody(entries []cputable.Entry) cpuTableBody {
+func newCPUTableBody(entries []cpuwiki.Entry) cpuTableBody {
 	cpus := make([]cpuEntryBody, 0, len(entries))
 	for _, entry := range entries {
 		cpus = append(cpus, cpuEntryBody{

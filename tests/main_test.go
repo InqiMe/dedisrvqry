@@ -64,6 +64,13 @@ func TestProgram(t *testing.T) {
 	}) {
 		t.Errorf("the program's build settings are %v, want http2client=0 in DefaultGODEBUG", build.Settings)
 	}
+	// These two serve the job that adds processors to the table. In the program, they would be code that nobody uses and
+	// that everybody who installs it has to download.
+	for _, module := range build.Deps {
+		if module.Path == "github.com/InqiMe/wikitables" || module.Path == "golang.org/x/net" {
+			t.Errorf("the program contains the module %s", module.Path)
+		}
+	}
 	if connection, err := net.DialTimeout("tcp", deadProxy.address, time.Second); err == nil {
 		connection.Close()
 		t.Fatalf("something listens on %s, so a request could leave this machine through it", deadProxy.address)
@@ -87,13 +94,15 @@ func TestProgram(t *testing.T) {
 		return answer, body
 	}
 
-	// The service says ok or failing once both first fetches have ended.
+	// The service says ok or failing once both lists' first fetches have ended. The third request is the one for the table
+	// of processors.
 	awaitFetches := func(t *testing.T, service *program) {
 		t.Helper()
 		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 			_, body := get(t, service, "/v1/health")
 			var health struct{ Status string }
-			if json.Unmarshal(body, &health) != nil || health.Status == "ok" || health.Status == "failing" {
+			if json.Unmarshal(body, &health) != nil || (health.Status == "ok" || health.Status == "failing") &&
+				strings.Count(service.written(t), "msg=request ") >= 3 {
 				break
 			}
 		}
@@ -187,12 +196,12 @@ func TestProgram(t *testing.T) {
 
 	client.CloseIdleConnections()
 	service.stop(t)
-	// Without these two lines in the log, the check that every request ended at the proxy would hold for no request.
-	if log := service.written(t); strings.Count(log, "msg=request ") != 2 {
-		t.Errorf("the program wrote:\n%s\nwant one line for the request of each source", log)
+	// Without these three lines in the log, the check that every request ended at the proxy would hold for no request.
+	if log := service.written(t); strings.Count(log, "msg=request ") != 3 {
+		t.Errorf("the program wrote:\n%s\nwant one line for the request of each source and one for that of the table", log)
 	}
 
-	// What the API serves here is what the program has collected itself, from a stand-in for Hetzner.
+	// What the API serves here is what the program has collected itself, from a stand-in for Hetzner and GitHub.
 	t.Run("serves what it collects", func(t *testing.T) {
 		service := startProgram(t, binary, standInProxy(t), "-listen", "127.0.0.1:0")
 		service.listeningAddress(t)
@@ -204,11 +213,20 @@ func TestProgram(t *testing.T) {
 				t.Errorf("%s: body = %.300s, want its offers; the program wrote:\n%s", source, body, service.written(t))
 			}
 		}
+		// The request's line is in the log before the store has the table.
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			if _, body := get(t, service, "/v1/cpus"); bytes.Contains(body, []byte(`"key":"`+newerKey+`"`)) {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("/v1/cpus doesn't show %s; the program wrote:\n%s", newerKey, service.written(t))
+			}
+		}
 		service.stop(t)
 	})
 
-	// Here the test is the proxy. It takes the program's connections and never answers, so both fetches wait until the
-	// program ends them, and no request leaves this machine. A program that doesn't wait for its fetches still writes
+	// Here the test is the proxy. It takes the program's connections and never answers, so all three fetches wait until
+	// the program ends them, and no request leaves this machine. A program that doesn't wait for its fetches still writes
 	// their lines in some runs, so there are several.
 	t.Run("SIGTERM during its fetches", func(t *testing.T) {
 		listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
@@ -223,29 +241,39 @@ func TestProgram(t *testing.T) {
 			if err := listener.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 				t.Fatal(err)
 			}
-			for range 2 {
+			for range 3 {
 				connection, err := listener.Accept()
 				if err != nil {
-					t.Fatalf("not both fetches came to the proxy: %v\nthe program wrote:\n%s", err, service.written(t))
+					t.Fatalf("not all three fetches came to the proxy: %v\nthe program wrote:\n%s", err, service.written(t))
 				}
 				defer connection.Close()
 			}
 			service.stop(t)
-			if log := service.written(t); strings.Count(log, "msg=request ") != 2 {
-				t.Errorf("the program wrote:\n%s\nwant the lines of the two fetches that it ended", log)
+			if log := service.written(t); strings.Count(log, "msg=request ") != 3 {
+				t.Errorf("the program wrote:\n%s\nwant the lines of the three fetches that it ended", log)
 			}
 		}
 	})
 }
 
-// standInProxy starts a stand-in for www.hetzner.com that answers with the fixtures, and a proxy that takes every
-// request to it. The stand-in's certificate signs itself.
+// newerKey is a processor that the built-in table lacks, because no made-up one may stand in it.
+const newerKey = "ryzen-9999x"
+
+// standInProxy starts a stand-in for www.hetzner.com, which answers with the fixtures, and for GitHub, which answers
+// with the repository's own table and a row for newerKey. Its proxy takes every request to it. The stand-in's
+// certificate signs itself.
 func standInProxy(t *testing.T) proxy {
 	t.Helper()
 	// GenerateKey fails only when the source of randomness does.
 	public, key, _ := ed25519.GenerateKey(nil)
-	template := &x509.Certificate{SerialNumber: big.NewInt(1), DNSNames: []string{"www.hetzner.com"},
+	template := &x509.Certificate{SerialNumber: big.NewInt(1),
+		DNSNames:  []string{"www.hetzner.com", "raw.githubusercontent.com"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	table, tableErr := os.ReadFile("../cpuwiki/cpus.csv")
+	if tableErr != nil {
+		t.Fatal(tableErr)
+	}
+	table = append(table, newerKey+",amd,Ryzen 9,Ryzen 9 9999X,2026,16,32,test page,1\n"...)
 	certificate, err := x509.CreateCertificate(rand.Reader, template, template, public, key)
 	file := filepath.Join(t.TempDir(), "certificate.pem")
 	if err == nil {
@@ -255,6 +283,11 @@ func standInProxy(t *testing.T) proxy {
 		t.Fatal(err)
 	}
 	standIn := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host == "raw.githubusercontent.com" {
+			// A write fails only when the program has gone, and the test then ends with that.
+			_, _ = w.Write(table)
+			return
+		}
 		// The files of the two sources have names of their own.
 		files, _ := filepath.Glob(filepath.Join("testdata", "hetzner-*", path.Base(r.URL.Path)))
 		http.ServeFile(w, r, strings.Join(files, ""))

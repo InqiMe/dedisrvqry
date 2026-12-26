@@ -12,39 +12,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/InqiMe/dedisrvqry/internal/cpudata"
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 )
 
-// TestCPUTableEntries checks every row of the project's CPU table: the matcher can reach it, and it is attributed.
-func TestCPUTableEntries(t *testing.T) {
-	table, err := cpudata.Load()
+// TestBuiltInCPUTable reads the file of the built-in table, since BuiltIn does not tell which rows it left out. A person
+// who adds a row that Read cannot use would otherwise find the CPU still missing, without a reason.
+func TestBuiltInCPUTable(t *testing.T) {
+	file, err := os.Open("../cpuwiki/cpus.csv")
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatal(err)
 	}
-	entries := table.Entries()
-	if len(entries) == 0 {
-		t.Fatal("the CPU table is empty")
+	defer file.Close()
+	table, leftOut, err := cpuwiki.Read(file)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
 	}
-	for _, e := range entries {
-		t.Run(e.Key, func(t *testing.T) {
-			if r := cpumatch.Normalize(e.Model); r.Key != e.Key {
-				t.Errorf("model %q normalises to %q (rule %q), want its key %q", e.Model, r.Key, r.Family, e.Key)
-			}
-			if e.Vendor != "intel" && e.Vendor != "amd" {
-				t.Errorf("vendor %q is not intel or amd", e.Vendor)
-			}
-			if e.CoresPerSocket < 1 || e.ThreadsPerSocket < e.CoresPerSocket {
-				t.Errorf("cores %d and threads %d per socket are not plausible", e.CoresPerSocket, e.ThreadsPerSocket)
-			}
-			if e.Year < 1995 || e.Year > time.Now().Year() {
-				t.Errorf("year %d is not plausible", e.Year)
-			}
-			if e.Family == "" || e.SourcePage == "" || e.Revision <= 0 {
-				t.Errorf("family %q, source page %q or revision %d is missing", e.Family, e.SourcePage, e.Revision)
-			}
-		})
+	for _, reason := range leftOut {
+		t.Errorf("left out: %v", reason)
+	}
+	for _, e := range table.Entries() {
+		// Read does not ask the clock and accepts any year up to 2099.
+		if e.Year > time.Now().Year() {
+			t.Errorf("the year %d of %s is in the future", e.Year, e.Key)
+		}
 	}
 }
 
@@ -134,15 +125,14 @@ func readMissingFromWikipedia(t *testing.T) map[string]bool {
 // TestCPUCoverage resolves every recorded CPU name. A name must reach a CPU entry, or its key must be on the
 // missing-from-Wikipedia list; a listed key that has gained an entry fails too.
 func TestCPUCoverage(t *testing.T) {
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("BuiltIn: %v", err)
 	}
-	matcher := cpumatch.New(table)
 	missing := readMissingFromWikipedia(t)
 	var unresolved []string
 	for _, l := range readCPUNameLists(t) {
-		r := matcher.Match(l.name)
+		r := table.Match(l.name)
 		switch {
 		case r.Key == "":
 			unresolved = append(unresolved, fmt.Sprintf("%s: %q: no family rule", l.source, l.name))
@@ -161,16 +151,15 @@ func TestCPUCoverage(t *testing.T) {
 
 // TestStatedCPUCounts checks the CPU table against the providers' own counts, over every recorded CPU name.
 func TestStatedCPUCounts(t *testing.T) {
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("BuiltIn: %v", err)
 	}
-	matcher := cpumatch.New(table)
 	for _, l := range readCPUNameLists(t) {
 		if l.stated == nil {
 			continue
 		}
-		r := matcher.Match(l.name)
+		r := table.Match(l.name)
 		if r.Entry == nil {
 			// TestCPUCoverage reports a name without an entry.
 			continue

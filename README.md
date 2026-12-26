@@ -26,8 +26,9 @@ If Go puts programs into a different folder on your computer, start it from ther
 Now go to <http://127.0.0.1:8080/docs/> in your browser. Open `GET /v1/offers`, press "Try it out" and fill in what
 you're looking for. For a country or a processor's maker, press "Add string item" first. Then press "Execute".
 
-The program downloads Hetzner's lists as soon as it starts. If your answer is empty, they may not have arrived yet, so
-try again in a moment. <http://127.0.0.1:8080/v1/health> tells you whether the lists could be read.
+As soon as it starts, the program downloads Hetzner's lists, and the newest table of processors from GitHub. If your
+answer is empty, the lists may not have arrived yet, so try again in a moment. <http://127.0.0.1:8080/v1/health> tells
+you whether the lists could be read.
 
 Only your own computer can reach the program. If others should use it too, read
 [Running it for others](docs/running-it-for-others.md).
@@ -41,8 +42,9 @@ choose RAM, cores or the processor's year.
 You get up to 50 servers at a time. `limit` raises that to 200 at most, and `offset` skips the ones you've already seen.
 All the fields are on the page in your browser and in [`openapi.yaml`](openapi.yaml).
 
-The program looks up the cores and the year in a built-in table made from Wikipedia. If a processor isn't in the table
-yet, you'll still see its server, unless you filter by cores, year or the processor's maker.
+The program looks up the cores and the year in a table made from Wikipedia. It comes with one and downloads the newest
+one from GitHub once a day, so most new processors reach you without a new installation. If a processor isn't in the
+table yet, you'll still see its server, unless you filter by cores, year or the processor's maker.
 
 ## Using it from your own programs
 
@@ -82,11 +84,14 @@ Auction prices drop over time, so check Hetzner's own page before you order: the
 [server auction](https://www.hetzner.com/sb/) or the
 [regular line-up](https://www.hetzner.com/dedicated-rootserver/).
 
-## How often it contacts Hetzner
+## How often it contacts Hetzner and GitHub
 
 While it runs, the program downloads the auction every 10 minutes and the regular line-up every 6 hours. Your searches
-use the copy in its memory and never go to Hetzner. The addresses, and what happens when Hetzner doesn't answer, are in
-[What the program asks Hetzner for](docs/requests-to-hetzner.md).
+use the copy in its memory and never go to Hetzner. Once a day, the program also downloads the newest table of
+processors from this project's page on GitHub. If it can't reach GitHub, it still works, with the table that it has.
+
+The addresses, and what happens when nobody answers, are in
+[What the program downloads](docs/what-it-downloads.md).
 
 ## Contributing
 
@@ -97,7 +102,7 @@ servers.
 
 The code is under the [MIT licence](LICENSE). Two parts come from others:
 
-- The table of processors, `internal/cpudata/cpus.csv`, is adapted from English Wikipedia and is under
+- The table of processors, `cpuwiki/cpus.csv`, is adapted from English Wikipedia and is under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It names the page and the revision of each entry.
 - Swagger UI draws the page in your browser and is under the
   [Apache License 2.0](internal/apidocs/swagger-ui/LICENSE). Its notice and

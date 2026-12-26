@@ -8,8 +8,8 @@ import (
 	"os/exec"
 	"testing"
 
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/apidocs"
-	"github.com/InqiMe/dedisrvqry/internal/cpudata"
 )
 
 var browser = flag.String("browser", "",
@@ -28,7 +28,7 @@ func TestDocsPageInBrowser(t *testing.T) {
 	}
 	// The project's own CPU table, so that a reader's question for CPUs of some year finds offers, as it would in the
 	// running program.
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}

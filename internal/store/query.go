@@ -43,7 +43,7 @@ type Page struct {
 // are read-only, because their slices and pointers are those of the stored snapshot, which other queries read.
 func (s *Store) Query(q Query) Page {
 	selected := []Listing{}
-	for _, snapshot := range *s.snapshots.Load() {
+	for _, snapshot := range s.current.Load().snapshots {
 		for _, o := range snapshot.Offers {
 			listing := Listing{
 				MatchedOffer: o,

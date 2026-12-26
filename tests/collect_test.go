@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 	"github.com/InqiMe/dedisrvqry/internal/store"
@@ -112,8 +111,8 @@ func withUnknownCPU(id string) offer.Offer {
 func collectFor(t *testing.T, d time.Duration, logger *slog.Logger,
 	sources ...*scriptedSource) (*collect.Collector, *store.Store) {
 	t.Helper()
-	offers := store.New()
-	collector := collect.New(sources, cpumatch.New(matchTable(t)), offers, logger)
+	offers := store.New(matchTable(t))
+	collector := collect.New(sources, offers, logger)
 	ctx, cancel := context.WithCancel(t.Context())
 	stopped := make(chan struct{})
 	go func() {
@@ -147,14 +146,16 @@ func collectFor(t *testing.T, d time.Duration, logger *slog.Logger,
 	return collector, offers
 }
 
-// logRecord holds the fields of the collector's log lines that the tests look at.
+// logRecord holds the fields of the program's log lines that the tests look at.
 type logRecord struct {
+	Time                              time.Time
 	Level, Msg, Source, Reason, Error string
 	CPUName                           string    `json:"cpu_name"`
 	CPUKey                            string    `json:"cpu_key"`
 	NextAttempt                       time.Time `json:"next_attempt"`
 	Stack, Panic                      string
 	Dropped                           int
+	LeftOut                           int `json:"left_out"`
 }
 
 // logRecords reads what a slog.JSONHandler has written.
@@ -393,7 +394,7 @@ func TestCollectorStatuses(t *testing.T) {
 				second := &scriptedSource{name: "alpha", interval: time.Hour, fetch: inOrder(works)}
 				var collector *collect.Collector
 				if c.runsFor == 0 {
-					collector = collect.New([]*scriptedSource{first, second}, nil, store.New(),
+					collector = collect.New([]*scriptedSource{first, second}, store.New(matchTable(t)),
 						slog.New(slog.DiscardHandler))
 				} else {
 					collector, _ = collectFor(t, c.runsFor, slog.New(slog.DiscardHandler), first, second)
@@ -524,6 +525,35 @@ func TestCollectorMatchesCPUs(t *testing.T) {
 		}
 		if fetchesWithADrop != 4 {
 			t.Errorf("%d fetches logged one dropped offer, want 4:\n%s", fetchesWithADrop, logged.String())
+		}
+	})
+}
+
+// TestCollectorUsesNewTable guards that the collector looks every fetch up in the store's table of that moment. With
+// the table that it started with, it would refuse a feed whose only known processors are new ones, and warn about them.
+func TestCollectorUsesNewTable(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		offers := store.New(matchTable(t))
+		source := &scriptedSource{name: "feed", interval: 10 * time.Minute,
+			fetch: func(context.Context, int) ([]offer.Offer, error) {
+				offers.SetTable(readCPUTable(t, cputableHeader+
+					"ryzen-9950x,amd,Ryzen 9,Ryzen 9 9950X,2024,16,32,test page,1\n"))
+				listed := listedOffer("a")
+				listed.CPU.Name = "AMD Ryzen 9 9950X"
+				return []offer.Offer{listed}, nil
+			}}
+		var logged bytes.Buffer
+		collector := collect.New([]*scriptedSource{source}, offers, slog.New(slog.NewJSONHandler(&logged, nil)))
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		collector.Run(ctx)
+		if status := collector.Statuses()[0]; status.Offers != 1 || status.LastError != "" {
+			t.Errorf("the status has %d offers and the error %q, want one offer and no error", status.Offers, status.LastError)
+		}
+		for _, record := range logRecords(t, &logged) {
+			if record.Level == "WARN" {
+				t.Errorf("the collector warns %q %q", record.Msg, record.CPUName)
+			}
 		}
 	})
 }

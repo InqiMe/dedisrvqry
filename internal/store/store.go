@@ -7,14 +7,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 )
 
-// MatchedOffer is an offer with its CPU looked up. CPU.Sockets is at least 1. Entry is nil when the CPU is unmatched.
+// MatchedOffer is an offer with its CPU looked up. CPU.Sockets is at least 1. Entry is nil when the CPU is unmatched. An
+// offer from the store has the Entry of the store's own table.
 type MatchedOffer struct {
 	offer.Offer
-	Entry *cputable.Entry
+	Entry *cpuwiki.Entry
 }
 
 // Cores returns the cores of the whole server, and false when the CPU is unmatched.
@@ -55,27 +56,65 @@ type Listing struct {
 	FetchedAt        time.Time
 }
 
-// Store holds one snapshot for each source. Its methods may be called from several goroutines at once.
+// Store holds the CPU table and one snapshot for each source, whose offers are matched with that table. Its methods may
+// be called from several goroutines at once.
 type Store struct {
-	// Without this lock, two writers would copy the same map, and the later one would drop the other's snapshot.
+	// Without this lock, two writers would copy the same contents, and the later one would drop what the other wrote.
 	writing sync.Mutex
-	// A stored map is never changed, so a query reads it without a lock and sees each snapshot whole.
-	snapshots atomic.Pointer[map[string]Snapshot]
+	// Stored contents are never changed, so a query reads them without a lock and sees one table and whole snapshots.
+	current atomic.Pointer[contents]
 }
 
-// New returns a store without any snapshot.
-func New() *Store {
+// contents are what the store holds at one moment. Every Entry in the snapshots is from the table.
+type contents struct {
+	table     *cpuwiki.Table
+	snapshots map[string]Snapshot
+}
+
+// New returns a store with the table and without any snapshot.
+func New(table *cpuwiki.Table) *Store {
 	s := &Store{}
-	s.snapshots.Store(&map[string]Snapshot{})
+	s.current.Store(&contents{table: table, snapshots: map[string]Snapshot{}})
 	return s
 }
 
-// Replace puts the snapshot in the place of its source's last one. The store keeps the offers as they are, so the caller
-// must not change them afterwards.
+// Table returns the table of the last SetTable, or that of New.
+func (s *Store) Table() *cpuwiki.Table {
+	return s.current.Load().table
+}
+
+// SetTable puts the table in the place of the last one and matches the held offers again, because the next fetch of a
+// source can be hours away.
+func (s *Store) SetTable(table *cpuwiki.Table) {
+	s.writing.Lock()
+	defer s.writing.Unlock()
+	held := s.current.Load().snapshots
+	next := make(map[string]Snapshot, len(held))
+	for source, snapshot := range held {
+		next[source] = snapshot.matchedWith(table)
+	}
+	s.current.Store(&contents{table: table, snapshots: next})
+}
+
+// Replace puts the snapshot in the place of its source's last one. It sets each Entry again, because the table can have
+// changed since the caller matched the offers. It doesn't write to the caller's offers, but the store keeps their disks
+// and pointers, so the caller must not change those afterwards.
 func (s *Store) Replace(snapshot Snapshot) {
 	s.writing.Lock()
 	defer s.writing.Unlock()
-	next := maps.Clone(*s.snapshots.Load())
-	next[snapshot.Source] = snapshot
-	s.snapshots.Store(&next)
+	current := s.current.Load()
+	next := maps.Clone(current.snapshots)
+	next[snapshot.Source] = snapshot.matchedWith(current.table)
+	s.current.Store(&contents{table: current.table, snapshots: next})
+}
+
+// matchedWith returns the snapshot with each CPU looked up in the table. Its slice of offers is a new one, because
+// queries can still read the old one.
+func (s Snapshot) matchedWith(table *cpuwiki.Table) Snapshot {
+	matched := make([]MatchedOffer, len(s.Offers))
+	for i, o := range s.Offers {
+		matched[i] = MatchedOffer{Offer: o.Offer, Entry: table.Match(o.CPU.Name).Entry}
+	}
+	s.Offers = matched
+	return s
 }

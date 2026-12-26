@@ -1,5 +1,6 @@
-// Package httpclient asks a provider for a feed with care: under a User-Agent of its own, with a limit on the time and
-// on the size of the answer, and without following a redirect. It can write each request to a log.
+// Package httpclient asks a provider for a feed, or GitHub for the CPU table, with care: under a User-Agent of its own,
+// with a limit on the time and on the size of the answer, and without following a redirect. It can write each request to
+// a log.
 package httpclient
 
 import (

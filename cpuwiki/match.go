@@ -1,38 +1,24 @@
-// Package cpumatch turns a provider's CPU name into a CPU key and a socket count, and looks the key up in a CPU table
-// without guessing.
-package cpumatch
+package cpuwiki
 
 import (
 	"regexp"
 	"strconv"
 	"strings"
-
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
 )
 
 type Result struct {
-	Key     string          // Empty when no family rule applies.
-	Family  string          // The name of the family rule that applied, or empty.
-	Sockets int             // The count the name states, such as 2 for "2x ...", and 1 when it states none.
-	Entry   *cputable.Entry // Nil when the table has no entry for Key.
-}
-
-type Matcher struct {
-	table *cputable.Table
-}
-
-func New(table *cputable.Table) *Matcher {
-	return &Matcher{table: table}
+	Key     string // Empty when no family rule applies.
+	Family  string // The name of the family rule that applied, or empty.
+	Sockets int    // The count the name states, such as 2 for "2x ...", and 1 when it states none.
+	Entry   *Entry // Nil when the table has no entry for Key.
 }
 
 // Match normalises name and looks its key up. A key that is not in the table gives no entry, even when a similar key
-// is there: a wrong year is worse than no year.
-func (m *Matcher) Match(name string) Result {
+// is there: a wrong year is worse than no year. The entry is a copy, so a caller cannot change the table through it.
+func (t *Table) Match(name string) Result {
 	result := Normalize(name)
-	if result.Key == "" {
-		return result
-	}
-	if entry, found := m.table.Lookup(result.Key); found {
+	if i, found := t.byKey[result.Key]; found {
+		entry := t.entries[i]
 		result.Entry = &entry
 	}
 	return result

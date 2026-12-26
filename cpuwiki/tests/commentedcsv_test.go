@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/InqiMe/dedisrvqry/internal/commentedcsv"
+	"github.com/InqiMe/dedisrvqry/cpuwiki/internal/commentedcsv"
 )
 
 // The messages are all that a person has to find a mistake in a file, so each is compared as a whole. A line number

@@ -22,10 +22,8 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/getkin/kin-openapi/routers"
 
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cpudata"
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
 	"github.com/InqiMe/dedisrvqry/internal/httpapi"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
@@ -37,7 +35,7 @@ import (
 )
 
 // collectedAPI is collectAPI for files from which every source has offers.
-func collectedAPI(t *testing.T, root string, table *cputable.Table) *httpapi.API {
+func collectedAPI(t *testing.T, root string, table *cpuwiki.Table) *httpapi.API {
 	t.Helper()
 	api, statuses := collectAPI(t, root, table)
 	demandOffers(t, statuses)
@@ -56,7 +54,7 @@ func demandOffers(t *testing.T, statuses []collect.Status) {
 
 // collectAPI is fetchOnce over the sources of source.All and Cherry Servers. The program doesn't ask Cherry Servers, but
 // its test data has what Hetzner's lacks: a quantity, a server that is sold out and no setup fee.
-func collectAPI(t *testing.T, root string, table *cputable.Table) (*httpapi.API, []collect.Status) {
+func collectAPI(t *testing.T, root string, table *cpuwiki.Table) (*httpapi.API, []collect.Status) {
 	t.Helper()
 	cherry := cherryservers.New(fixtureClient(root, "cherry-servers"))
 	return fetchOnce(t, append(fixtureSources(root), cherry), table)
@@ -79,13 +77,13 @@ func fixtureSources(root string) []collect.Source {
 
 // fetchOnce returns the API after the first fetch of each source, with the sources' statuses. The offers' CPUs are
 // looked up in table.
-func fetchOnce(t *testing.T, sources []collect.Source, table *cputable.Table) (*httpapi.API, []collect.Status) {
+func fetchOnce(t *testing.T, sources []collect.Source, table *cpuwiki.Table) (*httpapi.API, []collect.Status) {
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
-	offers := store.New()
+	offers := store.New(table)
 	var collector *collect.Collector
 	synctest.Test(t, func(t *testing.T) {
-		collector = collect.New(sources, cpumatch.New(table), offers, logger)
+		collector = collect.New(sources, offers, logger)
 		ctx, cancel := context.WithCancel(t.Context())
 		stopped := make(chan struct{})
 		go func() {
@@ -97,7 +95,7 @@ func fetchOnce(t *testing.T, sources []collect.Source, table *cputable.Table) (*
 		cancel()
 		<-stopped
 	})
-	return httpapi.New(offers, collector.Statuses, table, logger), collector.Statuses()
+	return httpapi.New(offers, collector.Statuses, logger), collector.Statuses()
 }
 
 // TestChangedFormat guards against a provider that renames a field or writes a value in a new way. Where every offer
@@ -210,10 +208,11 @@ func TestAnswersMatchDocument(t *testing.T) {
 	document := openAPIDocument(t)
 	logger := slog.New(slog.DiscardHandler)
 	collected := collectedAPI(t, "testdata", matchTable(t))
+	empty := store.New(matchTable(t))
 	// A collector that hasn't run gives the statuses that the program has before its first fetch.
-	unfetched := collect.New(source.All(nil, logger), cpumatch.New(matchTable(t)), store.New(), logger)
-	early := newAPI(t, store.New(), unfetched.Statuses, logger)
-	broken := newAPI(t, store.New(), func() []collect.Status { panic("broken") }, logger)
+	unfetched := collect.New(source.All(nil, logger), empty, logger)
+	early := httpapi.New(empty, unfetched.Statuses, logger)
+	broken := httpapi.New(empty, func() []collect.Status { panic("broken") }, logger)
 	// No test feed fails, so the answers that give a reason for a failure are built from statuses made by hand.
 	at := time.Date(2026, 12, 9, 11, 0, 0, 0, time.UTC)
 	neverRead := collect.Status{Source: "alpha", Provider: "p", Interval: time.Hour, LastAttempt: at,
@@ -221,7 +220,7 @@ func TestAnswersMatchDocument(t *testing.T) {
 	readBefore := neverRead
 	readBefore.Offers, readBefore.LastSuccess = 1, at
 	answering := func(status collect.Status) http.Handler {
-		return newAPI(t, store.New(), func() []collect.Status { return []collect.Status{status} }, logger)
+		return httpapi.New(empty, func() []collect.Status { return []collect.Status{status} }, logger)
 	}
 
 	tests := []struct {
@@ -303,7 +302,7 @@ func TestAnswersMatchDocument(t *testing.T) {
 // TestRoutesMatchDocument guards that the document describes each endpoint of the API and no other.
 func TestRoutesMatchDocument(t *testing.T) {
 	var served []string
-	for _, route := range newAPI(t, store.New(), apiStatuses, slog.New(slog.DiscardHandler)).Routes() {
+	for _, route := range httpapi.New(store.New(matchTable(t)), apiStatuses, slog.New(slog.DiscardHandler)).Routes() {
 		served = append(served, route.Pattern)
 	}
 	var documented []string
@@ -501,7 +500,7 @@ func TestOffersResponseTime(t *testing.T) {
 	if *measure == "" {
 		t.Skip("run with -measure <directory of full recordings>, on an idle machine")
 	}
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}

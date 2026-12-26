@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -8,11 +9,14 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
-	"github.com/InqiMe/dedisrvqry/internal/cpudata"
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
+	"github.com/InqiMe/dedisrvqry/internal/processorupdate"
 	"github.com/InqiMe/dedisrvqry/internal/source"
+	"github.com/InqiMe/dedisrvqry/internal/store"
 )
 
 // An API example of the README is a request with curl, at most one paragraph, and the JSON that the request answers.
@@ -42,7 +46,7 @@ func TestReadmeExamples(t *testing.T) {
 	if blocks := strings.Count(readme, "```json"); len(examples) == 0 || len(examples) != blocks {
 		t.Fatalf("the README has %d JSON blocks, and %d of them follow a request with curl", blocks, len(examples))
 	}
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,10 +64,11 @@ func TestReadmeExamples(t *testing.T) {
 	}
 }
 
-// TestDocumentedRequests holds the table of what the program asks Hetzner for, and its User-Agent, to the sources.
-// Every request is answered with 404, so that a source with a fallback asks for that too.
+// TestDocumentedRequests holds the tables of what the program asks Hetzner and GitHub for, and its User-Agent, to the
+// sources and to the download of the table of processors. Every request is answered with 404, so that a source with a
+// fallback asks for that too.
 func TestDocumentedRequests(t *testing.T) {
-	document := documentText(t, "docs/requests-to-hetzner.md")
+	document := documentText(t, "docs/what-it-downloads.md")
 	every := func(interval time.Duration) string {
 		if interval%time.Hour == 0 {
 			return fmt.Sprintf("every %d hours", interval/time.Hour)
@@ -72,7 +77,7 @@ func TestDocumentedRequests(t *testing.T) {
 	}
 	var interval time.Duration
 	asked := 0
-	client := httpclient.New(roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+	documented := roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		asked++
 		row := regexp.MustCompile(`(?m)^\| .*` + regexp.QuoteMeta("`"+req.URL.String()+"`") + `.*$`).FindString(document)
 		if !strings.Contains(row, every(interval)) {
@@ -82,13 +87,33 @@ func TestDocumentedRequests(t *testing.T) {
 			t.Errorf("the document doesn't name the User-Agent %q", agent)
 		}
 		return response(req, http.StatusNotFound, nil, nil), nil
-	}))
-	for _, s := range source.All(client, slog.New(slog.DiscardHandler)) {
+	})
+	for _, s := range source.All(httpclient.New(documented), slog.New(slog.DiscardHandler)) {
 		interval = s.Interval()
 		_, _ = s.Fetch(t.Context())
 	}
+	// The download of the table names its interval nowhere, so the times of its requests give it. The second one follows
+	// sooner, because the first one failed.
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		var times []time.Time
+		client := httpclient.New(roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			times = append(times, time.Now())
+			if len(times) < 3 {
+				return response(req, http.StatusNotFound, nil, nil), nil
+			}
+			interval = times[2].Sub(times[1])
+			cancel()
+			return documented(req)
+		}))
+		processorupdate.Run(ctx, client, store.New(matchTable(t)), slog.New(slog.DiscardHandler))
+		if wait := times[1].Sub(times[0]); wait != time.Hour || !strings.Contains(document, "asks once more an hour later") {
+			t.Errorf("after a failed start, the program waits %v; want an hour, and a document that says so", wait)
+		}
+	})
 	// A row too many would name a request that the program doesn't make.
-	if rows := len(regexp.MustCompile("(?m)^\\| `https://.*$").FindAllString(document, -1)); rows != asked {
-		t.Errorf("the document's table has %d addresses, and the sources ask %d", rows, asked)
+	if rows := len(regexp.MustCompile("(?m)^\\| `https://.*$").FindAllString(document, -1)); rows != asked || asked != 4 {
+		t.Errorf("the document's tables have %d addresses, and the program asks %d, want 4 of each", rows, asked)
 	}
 }

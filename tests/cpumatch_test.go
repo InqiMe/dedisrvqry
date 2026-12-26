@@ -5,14 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 )
 
-// cpumatchTable is a small table built inline, with placeholder facts, so this file copies with cpumatch and carries
-// none of the project's CC BY-SA data. It has at least one processor of each fixture, because the collector refuses a
-// feed of whose processors the table knows none.
-const cpumatchTable = "key,vendor,family,model,year,cores_per_socket,threads_per_socket,source_page,revision\n" +
+// cpumatchTable is a small table with placeholder facts, so that these tests don't change with the project's own data. It
+// has at least one processor of each fixture, because the collector refuses a feed of whose processors the table knows
+// none.
+const cpumatchTable = cputableHeader +
 	"core-i7-6700,intel,Core i7,Core i7-6700,2000,1,2,test page,1\n" +
 	"xeon-e3-1275v6,intel,Xeon E3,Xeon E3-1275 v6,2000,1,2,test page,1\n" +
 	"xeon-e5-2680v4,intel,Xeon E5,Xeon E5-2680 v4,2000,1,2,test page,1\n" +
@@ -20,11 +19,17 @@ const cpumatchTable = "key,vendor,family,model,year,cores_per_socket,threads_per
 	"ryzen-3700x,amd,Ryzen 7,Ryzen 7 3700X,2000,1,2,test page,1\n"
 
 // matchTable returns cpumatchTable.
-func matchTable(t *testing.T) *cputable.Table {
+func matchTable(t *testing.T) *cpuwiki.Table {
 	t.Helper()
-	table, err := cputable.Load(strings.NewReader(cpumatchTable))
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+	return readCPUTable(t, cpumatchTable)
+}
+
+// readCPUTable returns the table in csv, every row of which has to be usable.
+func readCPUTable(t *testing.T, csv string) *cpuwiki.Table {
+	t.Helper()
+	table, leftOut, err := cpuwiki.Read(strings.NewReader(csv))
+	if err != nil || len(leftOut) > 0 {
+		t.Fatalf("Read: error %v, rows left out: %v", err, leftOut)
 	}
 	return table
 }
@@ -98,7 +103,7 @@ var noKeyNames = []string{
 func TestNormalize(t *testing.T) {
 	for _, c := range normalizeCases {
 		t.Run(c.name, func(t *testing.T) {
-			r := cpumatch.Normalize(c.name)
+			r := cpuwiki.Normalize(c.name)
 			if r.Key != c.wantKey || r.Family != c.wantFamily || r.Sockets != c.wantSockets || r.Entry != nil {
 				t.Fatalf("Normalize(%q) = %+v; want key %q, family %q, %d sockets, no entry",
 					c.name, r, c.wantKey, c.wantFamily, c.wantSockets)
@@ -110,7 +115,7 @@ func TestNormalize(t *testing.T) {
 func TestNormalizeGivesNoKey(t *testing.T) {
 	for _, name := range noKeyNames {
 		t.Run(name, func(t *testing.T) {
-			r := cpumatch.Normalize(name)
+			r := cpuwiki.Normalize(name)
 			if r.Key != "" || r.Family != "" || r.Sockets != 1 || r.Entry != nil {
 				t.Fatalf("Normalize(%q) = %+v; want no key, no family, 1 socket", name, r)
 			}
@@ -130,7 +135,7 @@ func TestNormalizedKeysAreWellFormed(t *testing.T) {
 		if c.wantKey == "" {
 			continue
 		}
-		r := cpumatch.Normalize(c.name)
+		r := cpuwiki.Normalize(c.name)
 		prefix, known := prefixes[r.Family]
 		if !known {
 			t.Errorf("Normalize(%q) gave unknown family %q", c.name, r.Family)
@@ -143,7 +148,7 @@ func TestNormalizedKeysAreWellFormed(t *testing.T) {
 }
 
 func TestMatchNeverGuesses(t *testing.T) {
-	matcher := cpumatch.New(matchTable(t))
+	table := matchTable(t)
 	cases := []struct {
 		name, wantKey string
 		wantEntry     bool
@@ -155,7 +160,7 @@ func TestMatchNeverGuesses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			r := matcher.Match(c.name)
+			r := table.Match(c.name)
 			if r.Key != c.wantKey || (r.Entry != nil) != c.wantEntry {
 				t.Fatalf("Match(%q) = key %q, entry %+v; want key %q, an entry: %v",
 					c.name, r.Key, r.Entry, c.wantKey, c.wantEntry)

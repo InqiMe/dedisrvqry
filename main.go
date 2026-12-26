@@ -1,6 +1,7 @@
-// Dedisrvqry collects the offers of dedicated servers from the providers' feeds on a schedule, answers queries about
-// them through a REST API under /v1/, and serves the API's documentation page at /docs/. Start it with "dedisrvqry",
-// which listens on 127.0.0.1:8080, or name another address with "-listen <host>:<port>".
+// Dedisrvqry collects the offers of dedicated servers from the providers' feeds on a schedule, and fetches the newest
+// CPU table from GitHub once a day. It answers queries about the offers through a REST API under /v1/, and serves the
+// API's documentation page at /docs/. Start it with "dedisrvqry", which listens on 127.0.0.1:8080, or name another
+// address with "-listen <host>:<port>".
 package main
 
 import (
@@ -18,12 +19,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/apidocs"
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cpudata"
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
 	"github.com/InqiMe/dedisrvqry/internal/httpapi"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
+	"github.com/InqiMe/dedisrvqry/internal/processorupdate"
 	"github.com/InqiMe/dedisrvqry/internal/source"
 	"github.com/InqiMe/dedisrvqry/internal/store"
 )
@@ -54,23 +55,23 @@ func main() {
 	}
 }
 
-// run serves the API and the documentation page on address and collects the providers' offers, until ctx ends or the
-// server fails. It returns when no fetch is left running.
+// run serves the API and the documentation page on address, collects the providers' offers and keeps the CPU table up to
+// date, until ctx ends or the server fails. It returns when no fetch is left running.
 func run(ctx context.Context, address string, logger *slog.Logger) error {
-	table, err := cpudata.Load()
+	table, err := cpuwiki.BuiltIn()
 	if err != nil {
 		return fmt.Errorf("load the CPU table: %w", err)
 	}
-	offers := store.New()
+	offers := store.New(table)
 	// The requests have to go through http.DefaultTransport, which follows HTTPS_PROXY. The program's test relies on
 	// that to keep them on the machine that it runs on.
 	client := httpclient.New(httpclient.LogRequests(http.DefaultTransport, logger))
-	collector := collect.New(source.All(client, logger), cpumatch.New(table), offers, logger)
+	collector := collect.New(source.All(client, logger), offers, logger)
 	mux := http.NewServeMux()
-	mux.Handle("/v1/", httpapi.New(offers, collector.Statuses, table, logger))
+	mux.Handle("/v1/", httpapi.New(offers, collector.Statuses, logger))
 	mux.Handle("/", apidocs.Handler(document))
 
-	// The port is taken before the first fetch, so that a second start on it ends without asking any provider.
+	// The port is taken before the first fetch, so that a second start on it ends without asking anybody.
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return err
@@ -90,11 +91,12 @@ func run(ctx context.Context, address string, logger *slog.Logger) error {
 	}
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
-	// The collector ends with ctx, so that no request goes out while the server shuts down. stopCollecting ends it when
-	// the server has failed.
-	collecting, stopCollecting := context.WithCancel(ctx)
-	var collected sync.WaitGroup
-	collected.Go(func() { collector.Run(collecting) })
+	// The fetches end with ctx, so that no request goes out while the server shuts down. stopFetching ends them when the
+	// server has failed.
+	fetching, stopFetching := context.WithCancel(ctx)
+	var fetches sync.WaitGroup
+	fetches.Go(func() { collector.Run(fetching) })
+	fetches.Go(func() { processorupdate.Run(fetching, client, offers, logger) })
 
 	// Serve returns before Shutdown only when the server has failed.
 	select {
@@ -108,7 +110,7 @@ func run(ctx context.Context, address string, logger *slog.Logger) error {
 		shutdown = fmt.Errorf("answers were still being sent after ten seconds: %w", shutdown)
 	}
 	err = errors.Join(err, shutdown)
-	stopCollecting()
-	collected.Wait()
+	stopFetching()
+	fetches.Wait()
 	return err
 }

@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 	"github.com/InqiMe/dedisrvqry/internal/source"
@@ -302,7 +302,7 @@ func keepByShape(offers []offer.Offer, limit int) map[string]bool {
 // offerShape names the family rule that matches the CPU name, the sockets, the disk kinds, whether a setup fee is
 // stated, and whether the offer is available.
 func offerShape(o offer.Offer) string {
-	r := cpumatch.Normalize(o.CPU.Name)
+	r := cpuwiki.Normalize(o.CPU.Name)
 	family := r.Family
 	if family == "" {
 		family = "none"

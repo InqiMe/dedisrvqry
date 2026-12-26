@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
 	"github.com/InqiMe/dedisrvqry/internal/httpapi"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 	"github.com/InqiMe/dedisrvqry/internal/store"
@@ -23,12 +22,6 @@ import (
 // has to sort them.
 func apiStatuses() []collect.Status {
 	return []collect.Status{{Source: "beta", Provider: "q"}, {Source: "alpha", Provider: "p"}}
-}
-
-// newAPI returns an API over offers whose CPU table is cpumatchTable.
-func newAPI(t *testing.T, offers *store.Store, statuses func() []collect.Status, logger *slog.Logger) *httpapi.API {
-	t.Helper()
-	return httpapi.New(offers, statuses, matchTable(t), logger)
 }
 
 // ask sends a GET request for the address and returns the answer.
@@ -85,7 +78,7 @@ func problemDetail(t *testing.T, answer *httptest.ResponseRecorder, status int, 
 }
 
 func TestOffersQuery(t *testing.T) {
-	api := newAPI(t, exampleStore(), apiStatuses, slog.New(slog.DiscardHandler))
+	api := httpapi.New(exampleStore(t), apiStatuses, slog.New(slog.DiscardHandler))
 	tests := []struct {
 		query         string
 		ids           []string
@@ -229,7 +222,7 @@ func TestOffersRefuses(t *testing.T) {
 			if statuses == nil {
 				statuses = apiStatuses
 			}
-			api := newAPI(t, exampleStore(), statuses, slog.New(slog.DiscardHandler))
+			api := httpapi.New(exampleStore(t), statuses, slog.New(slog.DiscardHandler))
 			detail := problemDetail(t, askOffers(api, test.query), http.StatusBadRequest, "Bad Request")
 			if detail != test.detail && !(test.begins && strings.HasPrefix(detail, test.detail)) {
 				t.Errorf("detail %q, want %q", detail, test.detail)
@@ -241,14 +234,15 @@ func TestOffersRefuses(t *testing.T) {
 // TestOfferJSON compares one whole answer. The values of the two offers differ from each other, so a field that is
 // filled from the wrong place shows.
 func TestOfferJSON(t *testing.T) {
-	offers := store.New()
+	offers := store.New(readCPUTable(t, cputableHeader+
+		"epyc-7402,amd,EPYC,EPYC 7402,2019,12,20,test page,1\n"))
 	// The time has a fraction of a second and isn't in UTC, and the answer has neither.
 	offers.Replace(store.Snapshot{Source: "alpha", Provider: "p",
 		FetchedAt: time.Date(2026, 12, 9, 11, 0, 5, 700_000_000, time.FixedZone("", 60*60)),
 		Offers: []store.MatchedOffer{{
 			Offer: offer.Offer{
 				ID:    "first",
-				CPU:   offer.CPU{Name: "2x Intel Xeon Silver 4214", Sockets: 2},
+				CPU:   offer.CPU{Name: "2x AMD EPYC 7402", Sockets: 2},
 				RAMGB: 192,
 				Disks: []offer.Disk{
 					{Count: 4, SizeGB: 960, Kind: offer.NVMe},
@@ -259,9 +253,6 @@ func TestOfferJSON(t *testing.T) {
 				SetupFee:     &offer.Money{AmountMinor: 0, Currency: offer.EUR},
 				Availability: offer.Availability{Available: true, Quantity: new(3), LeadTimeHours: new(72)},
 			},
-			Entry: &cputable.Entry{Key: "matched-cpu", Vendor: "intel", Family: "Xeon Scalable",
-				Model: "Xeon Silver 4214", Year: 2019, CoresPerSocket: 12, ThreadsPerSocket: 20,
-				SourcePage: "test page", Revision: 1},
 		}},
 	})
 	offers.Replace(store.Snapshot{Source: "beta", Provider: "q",
@@ -298,13 +289,13 @@ func TestOfferJSON(t *testing.T) {
 				"provider": "p",
 				"id": "first",
 				"cpu": {
-					"name": "2x Intel Xeon Silver 4214",
+					"name": "2x AMD EPYC 7402",
 					"sockets": 2,
 					"matched": {
-						"key": "matched-cpu",
-						"vendor": "intel",
-						"family": "Xeon Scalable",
-						"model": "Xeon Silver 4214",
+						"key": "epyc-7402",
+						"vendor": "amd",
+						"family": "EPYC",
+						"model": "EPYC 7402",
 						"year": 2019,
 						"cores_per_socket": 12,
 						"threads_per_socket": 20
@@ -328,7 +319,7 @@ func TestOfferJSON(t *testing.T) {
 		"limit": 50,
 		"offset": 0
 	}`
-	answer := askOffers(newAPI(t, offers, apiStatuses, slog.New(slog.DiscardHandler)), "")
+	answer := askOffers(httpapi.New(offers, apiStatuses, slog.New(slog.DiscardHandler)), "")
 	checkJSON(t, answer.Body.Bytes(), want)
 }
 
@@ -337,7 +328,7 @@ func TestOfferJSON(t *testing.T) {
 func TestInternalError(t *testing.T) {
 	const cause = "the statuses of this test broke"
 	var logged bytes.Buffer
-	api := newAPI(t, store.New(), func() []collect.Status { panic(cause) },
+	api := httpapi.New(store.New(matchTable(t)), func() []collect.Status { panic(cause) },
 		slog.New(slog.NewJSONHandler(&logged, nil)))
 	answer := askOffers(api, "limit=7")
 	detail := problemDetail(t, answer, http.StatusInternalServerError, "Internal Server Error")
@@ -403,7 +394,7 @@ func TestHealth(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			statuses := func() []collect.Status { return test.sources }
-			answer := ask(newAPI(t, store.New(), statuses, slog.New(slog.DiscardHandler)), "/v1/health")
+			answer := ask(httpapi.New(store.New(matchTable(t)), statuses, slog.New(slog.DiscardHandler)), "/v1/health")
 			if answer.Code != test.code || answer.Header().Get("Content-Type") != "application/json" {
 				t.Fatalf("status %d, Content-Type %q, want %d and application/json; body %s",
 					answer.Code, answer.Header().Get("Content-Type"), test.code, answer.Body)
@@ -425,29 +416,55 @@ func TestHealth(t *testing.T) {
 // TestCPUs compares the whole CPU table of the answer, with the licence and the attribution that the data needs.
 func TestCPUs(t *testing.T) {
 	// The two entries differ in every value, so an entry that takes one of the other's shows, also in its address.
-	table, err := cputable.Load(strings.NewReader(
-		"key,vendor,family,model,year,cores_per_socket,threads_per_socket,source_page,revision\n" +
-			"first-cpu,intel,First,First 100,2015,4,8,first page,111\n" +
-			"second-cpu,amd,Second,Second 200,2021,16,32,second page,222\n"))
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
+	table := readCPUTable(t, cputableHeader+
+		"core-i7-6700,intel,First,Core i7-6700,2015,4,8,first page,111\n"+
+		"ryzen-5950x,amd,Second,Ryzen 9 5950X,2021,16,32,second page,222\n")
 	const want = `{
 		"license": {"name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/"},
 		"attribution": "CPU release years, cores and threads adapted from English Wikipedia. Launch dates were reduced to the year, and only the fields shown here were kept. Where the table on a page gives no threads or no date for a CPU, the value comes from the text of the same page. Each entry links to the revision of the Wikipedia page that it was read from.",
 		"cpus": [
-			{"key": "first-cpu", "vendor": "intel", "family": "First", "model": "First 100", "year": 2015,
+			{"key": "core-i7-6700", "vendor": "intel", "family": "First", "model": "Core i7-6700", "year": 2015,
 				"cores_per_socket": 4, "threads_per_socket": 8, "source_page": "first page", "revision": 111,
 				"source_url": "https://en.wikipedia.org/w/index.php?oldid=111"},
-			{"key": "second-cpu", "vendor": "amd", "family": "Second", "model": "Second 200", "year": 2021,
+			{"key": "ryzen-5950x", "vendor": "amd", "family": "Second", "model": "Ryzen 9 5950X", "year": 2021,
 				"cores_per_socket": 16, "threads_per_socket": 32, "source_page": "second page", "revision": 222,
 				"source_url": "https://en.wikipedia.org/w/index.php?oldid=222"}
 		]
 	}`
-	answer := ask(httpapi.New(store.New(), apiStatuses, table, slog.New(slog.DiscardHandler)), "/v1/cpus")
+	answer := ask(httpapi.New(store.New(table), apiStatuses, slog.New(slog.DiscardHandler)), "/v1/cpus")
 	if answer.Code != http.StatusOK || answer.Header().Get("Content-Type") != "application/json" {
 		t.Fatalf("status %d, Content-Type %q; body %s",
 			answer.Code, answer.Header().Get("Content-Type"), answer.Body)
 	}
 	checkJSON(t, answer.Body.Bytes(), want)
+}
+
+// TestAPIShowsNewTable guards that the API takes nothing from the table that it started with, neither the CPUs that it
+// shows nor the vendors that it accepts.
+func TestAPIShowsNewTable(t *testing.T) {
+	const intel = "core-i7-6700,intel,Core i7,Core i7-6700,2015,4,8,test page,1\n"
+	offers := store.New(readCPUTable(t, cputableHeader+intel))
+	api := httpapi.New(offers, apiStatuses, slog.New(slog.DiscardHandler))
+	check := func(when string, keys []string, amdStatus int) {
+		t.Helper()
+		var table struct{ CPUs []struct{ Key string } }
+		answer := ask(api, "/v1/cpus")
+		if err := json.Unmarshal(answer.Body.Bytes(), &table); err != nil {
+			t.Fatalf("body %s: %v", answer.Body, err)
+		}
+		var shown []string
+		for _, cpu := range table.CPUs {
+			shown = append(shown, cpu.Key)
+		}
+		if !slices.Equal(shown, keys) {
+			t.Errorf("%s: /v1/cpus shows %q, want %q", when, shown, keys)
+		}
+		if answer := askOffers(api, "cpu_vendor=amd"); answer.Code != amdStatus { // gitleaks:allow
+			t.Errorf("%s: cpu_vendor=amd gives the status %d, want %d; body %s", when, answer.Code, amdStatus, answer.Body)
+		}
+	}
+	check("with the first table", []string{"core-i7-6700"}, http.StatusBadRequest)
+	offers.SetTable(readCPUTable(t, cputableHeader+intel+
+		"ryzen-5950x,amd,Ryzen 9,Ryzen 9 5950X,2020,16,32,test page,1\n"))
+	check("with the new table", []string{"core-i7-6700", "ryzen-5950x"}, http.StatusOK)
 }

@@ -25,8 +25,19 @@ Open `/v1/health`. Its `status` is one of these:
 | `failing` | Neither list could be read, and there are no offers. | 503 |
 
 `degraded` comes with 200, so a monitor has to read `status` as well. If a list couldn't be read, its `last_error` says
-why.
+why. `/v1/health` is only about Hetzner's lists. Whether the program could download the newest table of processors is in
+its log.
 
 The program writes its log to standard error. If you save the log to a file, you also have to rotate it. You'll find a
 warning there when the program can't read a list, drops an offer that isn't valid, doesn't know a processor, or has to
 read the auction from its Markdown file.
+
+Two more warnings are about the table of processors, which the program downloads
+[from GitHub once a day](what-it-downloads.md#the-table-of-processors-from-github):
+
+- `the CPU table wasn't updated`: The program goes on with the table that it has. `next_attempt` in the warning says when
+  it tries again, which is a day later, or an hour later right after a start. If the computer isn't allowed to reach
+  GitHub, you'll see this warning every day. Nothing is broken then, but new processors only reach you when you install
+  the program again.
+- `left out CPUs that this version of the program can't use`: The newest table has processors that need a newer version.
+  The program uses all the others. Install it again to get the missing ones too.

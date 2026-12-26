@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/InqiMe/dedisrvqry/internal/collect"
-	"github.com/InqiMe/dedisrvqry/internal/cputable"
 	"github.com/InqiMe/dedisrvqry/internal/store"
 )
 
@@ -22,21 +21,15 @@ type Route struct {
 type API struct {
 	offers   *store.Store
 	statuses func() []collect.Status
-	vendors  []string     // The vendors of the CPU table, sorted. The table never changes.
-	cpus     cpuTableBody // The answer of /v1/cpus, which the table alone gives.
 	logger   *slog.Logger
 	mux      *http.ServeMux
 }
 
 // New returns the API over offers. statuses gives every registered source, also before its first fetch. The accepted
-// values of the parameters provider and source come from it, and those of cpu_vendor from table, which /v1/cpus shows.
-func New(offers *store.Store, statuses func() []collect.Status, table *cputable.Table, logger *slog.Logger) *API {
-	entries := table.Entries()
-	a := &API{offers: offers, statuses: statuses, cpus: newCPUTableBody(entries), logger: logger, mux: http.NewServeMux()}
-	for _, entry := range entries {
-		a.vendors = append(a.vendors, entry.Vendor)
-	}
-	a.vendors = distinct(a.vendors)
+// values of the parameters provider and source come from it, and those of cpu_vendor from the store's CPU table, which
+// /v1/cpus shows. That table can change at any time, so every request asks the store for it.
+func New(offers *store.Store, statuses func() []collect.Status, logger *slog.Logger) *API {
+	a := &API{offers: offers, statuses: statuses, logger: logger, mux: http.NewServeMux()}
 	for _, route := range a.Routes() {
 		a.mux.Handle(route.Pattern, route.Handler)
 	}
@@ -75,13 +68,17 @@ func (a *API) answering(handle func(*http.Request) (int, any)) http.Handler {
 }
 
 func (a *API) listOffers(r *http.Request) (int, any) {
-	accepted := acceptedValues{vendors: a.vendors}
+	var accepted acceptedValues
 	for _, status := range a.statuses() {
 		accepted.providers = append(accepted.providers, status.Provider)
 		accepted.sources = append(accepted.sources, status.Source)
 	}
-	// A provider with several sources is named once.
+	for _, entry := range a.offers.Table().Entries() {
+		accepted.vendors = append(accepted.vendors, entry.Vendor)
+	}
+	// A provider with several sources is named once, and so is a vendor with several CPUs.
 	accepted.providers, accepted.sources = distinct(accepted.providers), distinct(accepted.sources)
+	accepted.vendors = distinct(accepted.vendors)
 	query, err := readQuery(r.URL, accepted)
 	if err != nil {
 		refused := newProblem(http.StatusBadRequest, err.Error())
@@ -119,7 +116,7 @@ func serviceStatus(statuses []collect.Status) (string, int) {
 }
 
 func (a *API) listCPUs(*http.Request) (int, any) {
-	return http.StatusOK, a.cpus
+	return http.StatusOK, newCPUTableBody(a.offers.Table().Entries())
 }
 
 // distinct sorts the values and drops the repeated ones.

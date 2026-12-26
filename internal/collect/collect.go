@@ -17,7 +17,7 @@ import (
 
 	"github.com/cenkalti/backoff/v7"
 
-	"github.com/InqiMe/dedisrvqry/internal/cpumatch"
+	"github.com/InqiMe/dedisrvqry/cpuwiki"
 	"github.com/InqiMe/dedisrvqry/internal/httpclient"
 	"github.com/InqiMe/dedisrvqry/internal/offer"
 	"github.com/InqiMe/dedisrvqry/internal/store"
@@ -54,7 +54,6 @@ type Status struct {
 // Collector fetches each of its sources on a goroutine of its own, so that no source waits for another.
 type Collector struct {
 	sources []Source
-	matcher *cpumatch.Matcher
 	offers  *store.Store
 	logger  *slog.Logger
 
@@ -64,8 +63,8 @@ type Collector struct {
 }
 
 // New returns a collector that puts the offers of the sources into offers once it runs.
-func New[S Source](sources []S, matcher *cpumatch.Matcher, offers *store.Store, logger *slog.Logger) *Collector {
-	c := &Collector{matcher: matcher, offers: offers, logger: logger, unmatched: map[string]bool{}}
+func New[S Source](sources []S, offers *store.Store, logger *slog.Logger) *Collector {
+	c := &Collector{offers: offers, logger: logger, unmatched: map[string]bool{}}
 	for _, s := range sources {
 		c.sources = append(c.sources, s)
 		c.statuses = append(c.statuses, Status{Source: s.Name(), Provider: s.Provider(), Interval: s.Interval()})
@@ -160,12 +159,13 @@ func (c *Collector) fetch(ctx context.Context, s Source) (snapshot store.Snapsho
 	return snapshot, nil
 }
 
-// match looks up the CPU of each offer and sets its socket count. The store keeps the returned slice, so nothing may
-// change it afterwards.
+// match looks up the CPU of each offer and sets its socket count. The store looks the CPUs up again when it takes the
+// offers. This look-up is for checkDetails and for the warnings about unmatched CPUs.
 func (c *Collector) match(source string, offers []offer.Offer) []store.MatchedOffer {
+	table := c.offers.Table()
 	matched := make([]store.MatchedOffer, len(offers))
 	for i, o := range offers {
-		found := c.matcher.Match(o.CPU.Name)
+		found := table.Match(o.CPU.Name)
 		if found.Entry == nil {
 			c.reportUnmatched(source, o.CPU.Name, found)
 		}
@@ -177,7 +177,7 @@ func (c *Collector) match(source string, offers []offer.Offer) []store.MatchedOf
 
 // reportUnmatched writes a warning about a CPU name the first time that any source carries it. The log is where a person
 // finds CPUs to add to the CPU table.
-func (c *Collector) reportUnmatched(source, name string, found cpumatch.Result) {
+func (c *Collector) reportUnmatched(source, name string, found cpuwiki.Result) {
 	c.mu.Lock()
 	reported := c.unmatched[name]
 	c.unmatched[name] = true
@@ -244,7 +244,7 @@ func Sockets(o offer.Offer) int {
 	if o.CPU.Sockets > 0 {
 		return o.CPU.Sockets
 	}
-	return cpumatch.Normalize(o.CPU.Name).Sockets
+	return cpuwiki.Normalize(o.CPU.Name).Sockets
 }
 
 // check returns the offers that pass Validate, and why the first of the others doesn't. It returns an error when what
