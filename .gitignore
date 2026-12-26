@@ -3,3 +3,6 @@
 
 # The program, built at the module root.
 /dedisrvqry
+
+# The message for the commit of the weekly job, written by cpuwiki/build.
+/cpuwiki/commit-message.txt

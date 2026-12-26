@@ -1,9 +1,8 @@
 package tests
 
 import (
-	"errors"
+	"encoding/csv"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,9 +46,7 @@ type cpuNameLine struct {
 	stated  *offer.CPUCounts
 }
 
-const missingFromWikipedia = "missing-from-wikipedia.txt"
-
-// readCPUNameLists reads every testdata/cpu-names/<source>.txt except the missing-from-Wikipedia list.
+// readCPUNameLists reads every testdata/cpu-names/<source>.txt.
 func readCPUNameLists(t *testing.T) []cpuNameLine {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join("testdata", "cpu-names", "*.txt"))
@@ -58,9 +55,6 @@ func readCPUNameLists(t *testing.T) []cpuNameLine {
 	}
 	var lines []cpuNameLine
 	for _, file := range files {
-		if filepath.Base(file) == missingFromWikipedia {
-			continue
-		}
 		body, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -98,47 +92,49 @@ func readCPUNameLists(t *testing.T) []cpuNameLine {
 	return lines
 }
 
-// readMissingFromWikipedia returns the CPU keys known to have no Wikipedia row. A missing file means an empty list.
-func readMissingFromWikipedia(t *testing.T) map[string]bool {
+// readKnownGaps returns the keys that cpuwiki/problems.csv lists because they have no row in the CPU table.
+func readKnownGaps(t *testing.T) map[string]bool {
 	t.Helper()
-	body, err := os.ReadFile(filepath.Join("testdata", "cpu-names", missingFromWikipedia))
-	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]bool{}
-	}
+	file, err := os.Open("../cpuwiki/problems.csv")
 	if err != nil {
 		t.Fatal(err)
 	}
-	missing := map[string]bool{}
-	for _, text := range strings.Split(string(body), "\n") {
-		if text == "" || strings.HasPrefix(text, "#") {
-			continue
-		}
-		fields := strings.Split(text, "\t")
-		if len(fields) != 3 || fields[1] == "" || fields[2] == "" {
-			t.Fatalf("%s: line %q is not <key> <date checked> <page searched>", missingFromWikipedia, text)
-		}
-		missing[fields[0]] = true
+	defer file.Close()
+	reader := csv.NewReader(file)
+	reader.Comment = '#'
+	records, err := reader.ReadAll()
+	if err != nil {
+		t.Fatalf("problems.csv: %v", err)
 	}
-	return missing
+	if want := []string{"subject", "problem", "since"}; len(records) == 0 || !slices.Equal(records[0], want) {
+		t.Fatalf("problems.csv doesn't begin with the header %q", want)
+	}
+	gaps := map[string]bool{}
+	for _, record := range records[1:] {
+		if record[1] == "no row" || record[1] == "row not complete" {
+			gaps[record[0]] = true
+		}
+	}
+	return gaps
 }
 
-// TestCPUCoverage resolves every recorded CPU name. A name must reach a CPU entry, or its key must be on the
-// missing-from-Wikipedia list; a listed key that has gained an entry fails too.
+// TestCPUCoverage resolves every recorded CPU name. A name must reach a CPU entry, or its key must be a known gap. A
+// known gap that has gained an entry fails too.
 func TestCPUCoverage(t *testing.T) {
 	table, err := cpuwiki.BuiltIn()
 	if err != nil {
 		t.Fatalf("BuiltIn: %v", err)
 	}
-	missing := readMissingFromWikipedia(t)
+	gaps := readKnownGaps(t)
 	var unresolved []string
 	for _, l := range readCPUNameLists(t) {
 		r := table.Match(l.name)
 		switch {
 		case r.Key == "":
 			unresolved = append(unresolved, fmt.Sprintf("%s: %q: no family rule", l.source, l.name))
-		case r.Entry != nil && missing[r.Key]:
-			t.Errorf("%s is on the missing-from-Wikipedia list but has a CPU entry; take it off the list", r.Key)
-		case r.Entry == nil && !missing[r.Key]:
+		case r.Entry != nil && gaps[r.Key]:
+			t.Errorf("%s has a line in cpuwiki/problems.csv and a CPU entry; take the line out", r.Key)
+		case r.Entry == nil && !gaps[r.Key]:
 			unresolved = append(unresolved,
 				fmt.Sprintf("%s: %q: key %s has no CPU entry", l.source, l.name, r.Key))
 		}
@@ -165,7 +161,7 @@ func TestStatedCPUCounts(t *testing.T) {
 			continue
 		}
 		cores, threads := r.Entry.CoresPerSocket*l.sockets, r.Entry.ThreadsPerSocket*l.sockets
-		if cores != l.stated.Cores || threads != l.stated.Threads {
+		if cores != l.stated.Cores || l.stated.Threads != 0 && threads != l.stated.Threads {
 			t.Errorf("%s: %q: the table gives %d cores and %d threads for %d sockets, the provider states %d and %d",
 				l.source, l.name, cores, threads, l.sockets, l.stated.Cores, l.stated.Threads)
 		}

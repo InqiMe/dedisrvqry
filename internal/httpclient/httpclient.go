@@ -13,8 +13,9 @@ import (
 	"time"
 )
 
-// The User-Agent says what the program does. It names neither a person nor this project.
-const userAgent = "dedicated-server-offer-finder/0.1"
+// The User-Agent names this project and its public repository, where a provider can find out what the program does and
+// reach the people behind it.
+const userAgent = "dedisrvqry (https://github.com/InqiMe/dedisrvqry)"
 
 // The largest feed that was looked at is over 10 MB, and the cap leaves room above it.
 const MaxBodyBytes = 32 << 20

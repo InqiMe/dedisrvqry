@@ -30,7 +30,8 @@ type CPU struct {
 
 // A provider's stated counts are never served; they only check the CPU table.
 type CPUCounts struct {
-	Cores, Threads int
+	Cores   int
+	Threads int // It is 0 when the provider states the cores alone.
 }
 
 type DiskKind string

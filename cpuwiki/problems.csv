@@ -1,0 +1,13 @@
+# What keeps processors out of cpus.csv, and since when. CONTRIBUTING.md says what each problem means and what to do.
+# go run ./cpuwiki/build writes every line below the header again, so comments belong above it.
+#
+# English Wikipedia lists EPYC 9124, 9254 and 9754, but no model of these numbers with a P. Cherry Servers alone writes
+# the P. A rule that drops it would be a guess, although the stated cores and threads are those of the models without it.
+# The Ryzen PRO 3600 and 3700 have no row of their own. Wikipedia names them only in a footnote, as models for computer
+# makers that came out in September 2019.
+subject,problem,since
+epyc-9124p,no row,2026-12-11
+epyc-9254p,no row,2026-12-11
+epyc-9754p,no row,2026-12-11
+ryzen-pro-3600,no row,2026-12-10
+ryzen-pro-3700,no row,2026-12-10

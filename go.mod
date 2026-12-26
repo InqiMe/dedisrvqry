@@ -10,6 +10,7 @@ godebug http2client=0
 tool honnef.co/go/tools/cmd/staticcheck
 
 require (
+	github.com/InqiMe/wikitables v0.1.0
 	github.com/cenkalti/backoff/v7 v7.1.0
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/yuin/goldmark/v2 v2.2.1
@@ -22,9 +23,10 @@ require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/exp/typeparams v0.0.0-20231108232855-2478ac86f678 // indirect
-	golang.org/x/mod v0.41.0 // indirect
-	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/text v0.14.0 // indirect
-	golang.org/x/tools v0.51.0 // indirect
+	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.53.0 // indirect
 	honnef.co/go/tools v0.8.2 // indirect
 )

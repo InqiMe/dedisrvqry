@@ -31,7 +31,7 @@ func TestGetSendsUserAgentAndAccept(t *testing.T) {
 	if string(body) != "ok" {
 		t.Errorf("body = %q, want %q", body, "ok")
 	}
-	if ua := got.Get("User-Agent"); ua != "dedicated-server-offer-finder/0.1" {
+	if ua := got.Get("User-Agent"); ua != "dedisrvqry (https://github.com/InqiMe/dedisrvqry)" {
 		t.Errorf("User-Agent = %q", ua)
 	}
 	if accept := got.Get("Accept"); accept != "application/json" {
@@ -189,7 +189,7 @@ func TestGetErrorsMaskThePassword(t *testing.T) {
 func TestLogRequests(t *testing.T) {
 	const (
 		feed  = "https://example.test/feed?page=2"
-		agent = "dedicated-server-offer-finder/0.1"
+		agent = "dedisrvqry (https://github.com/InqiMe/dedisrvqry)"
 	)
 	reset := errors.New("connection reset")
 	cases := []struct {

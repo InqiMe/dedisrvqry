@@ -8,6 +8,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,14 +43,31 @@ func (s *Source) Fetch(ctx context.Context) ([]offer.Offer, error) {
 	return ParseMarkdown(body)
 }
 
-var annotation = regexp.MustCompile(`\s*\([^)]*\)$`)
+var (
+	annotation = regexp.MustCompile(`\s*\([^)]*\)$`)
+	// counts matches the annotation "(8 cores / 16 threads)", or "(20 cores)" for some processors. Its numbers are short
+	// enough that strconv.Atoi can't fail on them.
+	counts = regexp.MustCompile(`\((\d{1,4}) cores(?: / (\d{1,4}) threads)?\)$`)
+)
+
+// statedCounts returns the cores and threads that the annotation of a CPU cell gives, or nil when it gives none.
+func statedCounts(cell string) *offer.CPUCounts {
+	parts := counts.FindStringSubmatch(cell)
+	if parts == nil {
+		return nil
+	}
+	cores, _ := strconv.Atoi(parts[1])
+	threads, _ := strconv.Atoi(parts[2]) // An annotation without threads gives 0.
+	return &offer.CPUCounts{Cores: cores, Threads: threads}
+}
 
 // ParseMarkdown reads the line-up. The table lists countries, not sites, so each server becomes one offer per country,
 // with the country's name as the site and an ID such as "MA11@Germany". The CPU column's "(8 cores / 16 threads)" is
-// Hetzner's annotation and is cut from the CPU name. A price marked "from" depends on the configuration and is read as
-// the base price. The prices are per month and include the IPv4 address. A RAM, price or location cell that does not
-// convert stays at zero, so offer.Validate rejects the offer. A storage cell that can't be read leaves the offer
-// without any disk, and Validate doesn't look at disks. A setup fee that does not convert leaves the offer without one.
+// Hetzner's annotation. It is cut from the CPU name and read as the stated counts, which are missing when it reads
+// otherwise. A price marked "from" depends on the configuration and is read as the base price. The prices are per month
+// and include the IPv4 address. A RAM, price or location cell that does not convert stays at zero, so offer.Validate
+// rejects the offer. A storage cell that can't be read leaves the offer without any disk, and Validate doesn't look at
+// disks. A setup fee that does not convert leaves the offer without one.
 func ParseMarkdown(body []byte) ([]offer.Offer, error) {
 	rows, err := hetzner.ReadTable(body,
 		"Server", "CPU", "RAM", "Storage", "Locations", "EUR/month", "Setup fee EUR / USD")
@@ -69,7 +87,7 @@ func ParseMarkdown(body []byte) ([]offer.Offer, error) {
 			country, _ := hetzner.CountryCode(site)
 			o := offer.Offer{
 				ID:           row["Server"] + "@" + site,
-				CPU:          offer.CPU{Name: cpu},
+				CPU:          offer.CPU{Name: cpu, Stated: statedCounts(row["CPU"])},
 				RAMGB:        ram,
 				Disks:        slices.Clone(disks),
 				Location:     offer.Location{Country: country, Site: site},

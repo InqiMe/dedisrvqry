@@ -21,10 +21,10 @@ const dedicatedSample = "# Made-up line-up\n\n" +
 	"| [MS44](https://example.test/servers/ms44/) | AMD Ryzen 9 7900 (12 cores / 24 threads) | 48 GB DDR4 ECC | 2x 3 TB NVMe, 6x 14 TB HDD |  | Finland, Germany | 233.00 | 271.00 | 121.00 / 141.00 |\n" +
 	"| [MB22](https://example.test/servers/mb22/) | Intel Core Ultra 5 235 (14 cores) | 48 GB DDR5 | 2x 3 TB NVMe |  | Germany | from 91.00 | from 107.00 | 33.00 / 39.00 |\n"
 
-func dedicatedOffer(server, cpu string, ramGB int, disks []offer.Disk, site, country string, cents, setup int64) offer.Offer {
+func dedicatedOffer(server, cpu string, stated offer.CPUCounts, ramGB int, disks []offer.Disk, site, country string, cents, setup int64) offer.Offer {
 	return offer.Offer{
 		ID:           server + "@" + site,
-		CPU:          offer.CPU{Name: cpu},
+		CPU:          offer.CPU{Name: cpu, Stated: &stated},
 		RAMGB:        ramGB,
 		Disks:        disks,
 		Location:     offer.Location{Country: country, Site: site},
@@ -43,12 +43,12 @@ func TestDedicatedParseMarkdown(t *testing.T) {
 	ms44 := []offer.Disk{{Count: 2, SizeGB: 3000, Kind: offer.NVMe}, {Count: 6, SizeGB: 14000, Kind: offer.HDD}}
 	mb22 := []offer.Disk{{Count: 2, SizeGB: 3000, Kind: offer.NVMe}}
 	checkOffers(t, got, []offer.Offer{
-		dedicatedOffer("MA11", "AMD Ryzen 7 PRO 1700X", 48, nvme, "Finland", "FI", 8300, 2700),
-		dedicatedOffer("MA11", "AMD Ryzen 7 PRO 1700X", 48, nvme, "Germany", "DE", 8300, 2700),
-		dedicatedOffer("MG33", "Intel Core i9-13900", 48, nvme, "Finland", "FI", 15700, 11100),
-		dedicatedOffer("MS44", "AMD Ryzen 9 7900", 48, ms44, "Finland", "FI", 23300, 12100),
-		dedicatedOffer("MS44", "AMD Ryzen 9 7900", 48, ms44, "Germany", "DE", 23300, 12100),
-		dedicatedOffer("MB22", "Intel Core Ultra 5 235", 48, mb22, "Germany", "DE", 9100, 3300),
+		dedicatedOffer("MA11", "AMD Ryzen 7 PRO 1700X", offer.CPUCounts{Cores: 8, Threads: 16}, 48, nvme, "Finland", "FI", 8300, 2700),
+		dedicatedOffer("MA11", "AMD Ryzen 7 PRO 1700X", offer.CPUCounts{Cores: 8, Threads: 16}, 48, nvme, "Germany", "DE", 8300, 2700),
+		dedicatedOffer("MG33", "Intel Core i9-13900", offer.CPUCounts{Cores: 24, Threads: 32}, 48, nvme, "Finland", "FI", 15700, 11100),
+		dedicatedOffer("MS44", "AMD Ryzen 9 7900", offer.CPUCounts{Cores: 12, Threads: 24}, 48, ms44, "Finland", "FI", 23300, 12100),
+		dedicatedOffer("MS44", "AMD Ryzen 9 7900", offer.CPUCounts{Cores: 12, Threads: 24}, 48, ms44, "Germany", "DE", 23300, 12100),
+		dedicatedOffer("MB22", "Intel Core Ultra 5 235", offer.CPUCounts{Cores: 14}, 48, mb22, "Germany", "DE", 9100, 3300),
 	})
 }
 

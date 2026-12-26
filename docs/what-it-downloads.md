@@ -15,7 +15,13 @@ These are the addresses at Hetzner:
 The JSON file can't be used when it is gone (404 or 410), when it doesn't parse, or when it holds no valid offer. The
 Markdown file calls NVMe drives "SSD", so those drives then show as `ssd`.
 
-Every request, also the one to GitHub, carries the User-Agent `dedicated-server-offer-finder/0.1`.
+Every request, also the one to GitHub, carries the User-Agent `dedisrvqry (https://github.com/InqiMe/dedisrvqry)`.
+
+## The weekly job on GitHub
+
+This repository has a job that adds new processors to the program's table. It runs on GitHub's computers, not on yours.
+Once a week, it asks for the same two lists under the same User-Agent, each of them once. It asks for the Markdown file
+of the auction only when the JSON file can't be used. If Hetzner refuses, the job doesn't ask again before the next week.
 
 ## When Hetzner doesn't answer
 
