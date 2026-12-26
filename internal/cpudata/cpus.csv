@@ -1,0 +1,111 @@
+# CPU release years, cores and threads, read from English Wikipedia.
+# Each row names the Wikipedia page (source_page) and the revision (revision) it was read from.
+# Each row's revision is at https://en.wikipedia.org/w/index.php?oldid=<revision>; the page's history, linked from
+# there, lists its authors.
+# The six Epyc 7003 name the page Epyc, which takes their table from Template:AMD Epyc 7003 series. The template's history
+# lists its authors, and the link to the page's revision shows the table as it is today.
+# The Xeon 6 rows say 2025, when their page expects the 6700P series. The 2024 of its lead is the 6900P series' launch.
+# Changes: each model's launch date was reduced to its year, and only the columns below were kept. Where a model's row
+# gives no threads or no date, the value comes from the text of the same page.
+# Licensed under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+key,vendor,family,model,year,cores_per_socket,threads_per_socket,source_page,revision
+core-i5-12500,intel,Core i5,Core i5-12500,2022,6,12,List of Intel Core desktop processors,1388046550
+core-i5-13500,intel,Core i5,Core i5-13500,2023,14,20,List of Intel Core desktop processors,1388046550
+core-i7-6700,intel,Core i7,Core i7-6700,2015,4,8,List of Intel Core desktop processors,1388046550
+core-i7-7700,intel,Core i7,Core i7-7700,2017,4,8,List of Intel Core desktop processors,1388046550
+core-i7-7700k,intel,Core i7,Core i7-7700K,2017,4,8,List of Intel Core desktop processors,1388046550
+core-i7-8700,intel,Core i7,Core i7-8700,2017,6,12,List of Intel Core desktop processors,1388046550
+core-i9-12900k,intel,Core i9,Core i9-12900K,2021,16,24,List of Intel Core desktop processors,1388046550
+core-i9-13900,intel,Core i9,Core i9-13900,2023,24,32,List of Intel Core desktop processors,1388046550
+core-i9-9900k,intel,Core i9,Core i9-9900K,2018,8,16,List of Intel Core desktop processors,1388046550
+core-ultra-265,intel,Core Ultra 7,Core Ultra 7 265,2025,20,20,List of Intel Core desktop processors,1388046550
+epyc-4244p,amd,Epyc,Epyc 4244P,2024,6,12,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-4344p,amd,Epyc,Epyc 4344P,2024,8,16,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-4464p,amd,Epyc,Epyc 4464P,2024,12,24,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-4564p,amd,Epyc,Epyc 4564P,2024,16,32,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-4584px,amd,Epyc,Epyc 4584PX,2024,16,32,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-7313,amd,Epyc,Epyc 7313,2021,16,32,Epyc,1387439926
+epyc-7313p,amd,Epyc,Epyc 7313P,2021,16,32,Epyc,1387439926
+epyc-7351p,amd,Epyc,Epyc 7351P,2017,16,32,Template:AMD Epyc 7000 series,1388029448
+epyc-7371,amd,Epyc,Epyc 7371,2018,16,32,Template:AMD Epyc 7000 series,1388029448
+epyc-7401p,amd,Epyc,Epyc 7401P,2017,24,48,Template:AMD Epyc 7000 series,1388029448
+epyc-7402,amd,Epyc,Epyc 7402,2019,24,48,Template:AMD Epyc 7002 series,1388345290
+epyc-7402p,amd,Epyc,Epyc 7402P,2019,24,48,Template:AMD Epyc 7002 series,1388345290
+epyc-7413,amd,Epyc,Epyc 7413,2021,24,48,Epyc,1387439926
+epyc-7443,amd,Epyc,Epyc 7443,2021,24,48,Epyc,1387439926
+epyc-7443p,amd,Epyc,Epyc 7443P,2021,24,48,Epyc,1387439926
+epyc-7451,amd,Epyc,Epyc 7451,2017,24,48,Template:AMD Epyc 7000 series,1388029448
+epyc-7502p,amd,Epyc,Epyc 7502P,2019,32,64,Template:AMD Epyc 7002 series,1388345290
+epyc-7532,amd,Epyc,Epyc 7532,2019,32,64,Template:AMD Epyc 7002 series,1388345290
+epyc-7543,amd,Epyc,Epyc 7543,2021,32,64,Epyc,1387439926
+epyc-7642,amd,Epyc,Epyc 7642,2019,48,96,Template:AMD Epyc 7002 series,1388345290
+epyc-8224p,amd,Epyc,Epyc 8224P,2023,24,48,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9255,amd,Epyc,Epyc 9255,2024,24,48,Template:AMD Epyc 9005 series,1390680244
+epyc-9274f,amd,Epyc,Epyc 9274F,2022,24,48,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9275f,amd,Epyc,Epyc 9275F,2024,24,48,Template:AMD Epyc 9005 series,1390680244
+epyc-9354p,amd,Epyc,Epyc 9354P,2022,32,64,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9355,amd,Epyc,Epyc 9355,2024,32,64,Template:AMD Epyc 9005 series,1390680244
+epyc-9375f,amd,Epyc,Epyc 9375F,2024,32,64,Template:AMD Epyc 9005 series,1390680244
+epyc-9454p,amd,Epyc,Epyc 9454P,2022,48,96,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9474f,amd,Epyc,Epyc 9474F,2022,48,96,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9554p,amd,Epyc,Epyc 9554P,2022,64,128,Template:AMD Epyc 9004 Genoa,1389209366
+epyc-9575f,amd,Epyc,Epyc 9575F,2024,64,128,Template:AMD Epyc 9005 series,1390680244
+epyc-9654p,amd,Epyc,Epyc 9654P,2022,96,192,Template:AMD Epyc 9004 Genoa,1389209366
+ryzen-1700x,amd,Ryzen 7,Ryzen 7 1700X,2017,8,16,Template:AMD Ryzen 1000 series,1388028620
+ryzen-3600,amd,Ryzen 5,Ryzen 5 3600,2019,6,12,Template:AMD Ryzen 3000 series,1355093482
+ryzen-3600x,amd,Ryzen 5,Ryzen 5 3600X,2019,6,12,Template:AMD Ryzen 3000 series,1355093482
+ryzen-3700x,amd,Ryzen 7,Ryzen 7 3700X,2019,8,16,Template:AMD Ryzen 3000 series,1355093482
+ryzen-3800x,amd,Ryzen 7,Ryzen 7 3800X,2019,8,16,Template:AMD Ryzen 3000 series,1355093482
+ryzen-3900,amd,Ryzen 9,Ryzen 9 3900,2019,12,24,Template:AMD Ryzen 3000 series,1355093482
+ryzen-5600x,amd,Ryzen 5,Ryzen 5 5600X,2020,6,12,Template:AMD Ryzen 5000 Series,1374550989
+ryzen-5800x,amd,Ryzen 7,Ryzen 7 5800X,2020,8,16,Template:AMD Ryzen 5000 Series,1374550989
+ryzen-5900x,amd,Ryzen 9,Ryzen 9 5900X,2020,12,24,Template:AMD Ryzen 5000 Series,1374550989
+ryzen-5950x,amd,Ryzen 9,Ryzen 9 5950X,2020,16,32,Template:AMD Ryzen 5000 Series,1374550989
+ryzen-7700,amd,Ryzen 7,Ryzen 7 7700,2023,8,16,Template:AMD Ryzen 7000 Series,1374758833
+ryzen-7700x,amd,Ryzen 7,Ryzen 7 7700X,2022,8,16,Template:AMD Ryzen 7000 Series,1374758833
+ryzen-7900,amd,Ryzen 9,Ryzen 9 7900,2023,12,24,Template:AMD Ryzen 7000 Series,1374758833
+ryzen-7950x,amd,Ryzen 9,Ryzen 9 7950X,2022,16,32,Template:AMD Ryzen 7000 Series,1374758833
+ryzen-7950x3d,amd,Ryzen 9,Ryzen 9 7950X3D,2023,16,32,Template:AMD Ryzen 7000 Series,1374758833
+ryzen-9700x,amd,Ryzen 7,Ryzen 7 9700X,2024,8,16,Template:AMD Ryzen 9000 Series,1380960005
+ryzen-9900x,amd,Ryzen 9,Ryzen 9 9900X,2024,12,24,Template:AMD Ryzen 9000 Series,1380960005
+ryzen-9950x,amd,Ryzen 9,Ryzen 9 9950X,2024,16,32,Template:AMD Ryzen 9000 Series,1380960005
+ryzen-pro-1700x,amd,Ryzen 7,Ryzen 7 PRO 1700X,2017,8,16,Template:AMD Ryzen 1000 series,1388028620
+ryzen-pro-8700ge,amd,Ryzen 7,Ryzen 7 PRO 8700GE,2024,8,16,Template:AMD Ryzen 8000 desktop APUs,1364878800
+threadripper-pro-7965wx,amd,Ryzen Threadripper PRO,Ryzen Threadripper PRO 7965WX,2023,24,48,Template:AMD Ryzen Threadripper 7000 series,1388028453
+threadripper-pro-7975wx,amd,Ryzen Threadripper PRO,Ryzen Threadripper PRO 7975WX,2023,32,64,Template:AMD Ryzen Threadripper 7000 series,1388028453
+xeon-6731p,intel,Xeon 6,Xeon 6731P,2025,32,64,Granite Rapids,1389043967
+xeon-6741p,intel,Xeon 6,Xeon 6741P,2025,48,96,Granite Rapids,1389043967
+xeon-6787p,intel,Xeon 6,Xeon 6787P,2025,86,172,Granite Rapids,1389043967
+xeon-e-2176g,intel,Xeon E,Xeon E-2176G,2018,6,12,List of Intel Core desktop processors,1388046550
+xeon-e-2274g,intel,Xeon E,Xeon E-2274G,2019,4,8,List of Intel Core desktop processors,1388046550
+xeon-e-2276g,intel,Xeon E,Xeon E-2276G,2019,6,12,List of Intel Core desktop processors,1388046550
+xeon-e3-1240lv5,intel,Xeon E3,Xeon E3-1240L v5,2015,4,8,List of Intel Xeon processors (Skylake-based),1377207682
+xeon-e3-1240v3,intel,Xeon E3,Xeon E3-1240 v3,2013,4,8,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e3-1240v5,intel,Xeon E3,Xeon E3-1240 v5,2015,4,8,List of Intel Xeon processors (Skylake-based),1377207682
+xeon-e3-1270v3,intel,Xeon E3,Xeon E3-1270 v3,2013,4,8,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e3-1271v3,intel,Xeon E3,Xeon E3-1271 v3,2014,4,8,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e3-1275v5,intel,Xeon E3,Xeon E3-1275 v5,2015,4,8,List of Intel Xeon processors (Skylake-based),1377207682
+xeon-e3-1275v6,intel,Xeon E3,Xeon E3-1275 v6,2017,4,8,List of Intel Xeon processors (Kaby Lake-based),1362915881
+xeon-e5-1620v2,intel,Xeon E5,Xeon E5-1620 v2,2013,4,8,List of Intel Xeon processors (Ivy Bridge–based),1387742146
+xeon-e5-1620v4,intel,Xeon E5,Xeon E5-1620 v4,2016,4,8,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-1650v2,intel,Xeon E5,Xeon E5-1650 v2,2013,6,12,List of Intel Xeon processors (Ivy Bridge–based),1387742146
+xeon-e5-1650v3,intel,Xeon E5,Xeon E5-1650 v3,2014,6,12,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e5-1650v4,intel,Xeon E5,Xeon E5-1650 v4,2016,6,12,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-1660v3,intel,Xeon E5,Xeon E5-1660 v3,2014,8,16,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e5-1660v4,intel,Xeon E5,Xeon E5-1660 v4,2016,8,16,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-2620v4,intel,Xeon E5,Xeon E5-2620 v4,2016,8,16,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-2630lv4,intel,Xeon E5,Xeon E5-2630L v4,2016,10,20,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-2630v3,intel,Xeon E5,Xeon E5-2630 v3,2014,8,16,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e5-2650v4,intel,Xeon E5,Xeon E5-2650 v4,2016,12,24,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-e5-2670v3,intel,Xeon E5,Xeon E5-2670 v3,2014,12,24,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e5-2680v3,intel,Xeon E5,Xeon E5-2680 v3,2014,12,24,List of Intel Xeon processors (Haswell-based),1344872412
+xeon-e5-2680v4,intel,Xeon E5,Xeon E5-2680 v4,2016,14,28,List of Intel Xeon processors (Broadwell-based),1362915879
+xeon-gold-5315y,intel,Xeon Gold,Xeon Gold 5315Y,2021,8,16,List of Intel Xeon processors (Ice Lake-based),1362298361
+xeon-gold-5412u,intel,Xeon Gold,Xeon Gold 5412U,2023,24,48,Sapphire Rapids,1367374667
+xeon-gold-6132,intel,Xeon Gold,Xeon Gold 6132,2017,14,28,List of Intel Xeon processors (Skylake-based),1377207682
+xeon-gold-6230r,intel,Xeon Gold,Xeon Gold 6230R,2020,26,52,List of Intel Xeon processors (Cascade Lake–based),1362298362
+xeon-gold-6312u,intel,Xeon Gold,Xeon Gold 6312U,2021,24,48,List of Intel Xeon processors (Ice Lake-based),1362298361
+xeon-gold-6330,intel,Xeon Gold,Xeon Gold 6330,2021,28,56,List of Intel Xeon processors (Ice Lake-based),1362298361
+xeon-silver-4214r,intel,Xeon Silver,Xeon Silver 4214R,2020,12,24,List of Intel Xeon processors (Cascade Lake–based),1362298362
+xeon-w-2145,intel,Xeon W,Xeon W-2145,2017,8,16,List of Intel Xeon processors (Skylake-based),1377207682
+xeon-w-2295,intel,Xeon W,Xeon W-2295,2019,18,36,List of Intel Xeon processors (Cascade Lake–based),1362298362

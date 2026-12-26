@@ -1,0 +1,25 @@
+# hetzner-auction: the distinct CPU names of the recording of 2026-12-10.
+# Columns: sockets, CPU name, and the stated cores and threads where the source has them.
+1	AMD Ryzen 5 3600
+1	AMD Ryzen 7 1700X
+1	AMD Ryzen 7 3700X
+1	AMD Ryzen 7 7700
+1	AMD Ryzen 9 3900
+1	AMD Ryzen 9 5950X
+1	Intel Core i5-12500
+1	Intel Core i5-13500
+1	Intel Core i7-6700
+1	Intel Core i7-7700
+1	Intel Core i7-8700
+1	Intel Core i9-12900K
+1	Intel Core i9-13900
+1	Intel Core i9-9900K
+1	Intel XEON E-2176G
+1	Intel XEON E-2276G
+1	Intel Xeon E3-1270V3
+1	Intel Xeon E3-1271V3
+1	Intel Xeon E3-1275V6
+1	Intel Xeon E3-1275v5
+1	Intel Xeon E5-1650V3
+1	Intel Xeon Gold 5412U
+1	Intel Xeon W-2145

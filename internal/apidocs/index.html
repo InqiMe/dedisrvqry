@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>API reference</title>
+		<link rel="icon" href="data:," />
+		<link rel="stylesheet" href="swagger-ui/swagger-ui.css" />
+		<link rel="stylesheet" href="readable.css" />
+	</head>
+	<body>
+		<div id="swagger-ui"></div>
+		<script src="swagger-ui/swagger-ui-bundle.js"></script>
+		<script>
+			// With a depth of 0 the list of schemas starts closed, so that the operations stand out.
+			SwaggerUIBundle({ url: '/openapi.yaml', dom_id: '#swagger-ui', defaultModelsExpandDepth: 0 });
+		</script>
+	</body>
+</html>

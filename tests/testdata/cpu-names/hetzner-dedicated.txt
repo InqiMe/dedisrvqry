@@ -1,0 +1,14 @@
+# hetzner-dedicated: the distinct CPU names of the recording of 2026-12-10.
+# Columns: sockets, CPU name, and the stated cores and threads where the source has them.
+1	AMD EPYC 7502P
+1	AMD EPYC 9454P
+1	AMD Ryzen 7 3700X
+1	AMD Ryzen 7 PRO 8700GE
+1	AMD Ryzen 9 3900
+1	AMD Ryzen 9 7950X3D
+1	Intel Core Ultra 7 265
+1	Intel Core i5-13500
+1	Intel Xeon 6741P
+1	Intel Xeon Gold 5412U
+1	Intel Xeon Gold 6731P
+1	Intel Xeon Gold 6787P

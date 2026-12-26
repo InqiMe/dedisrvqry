@@ -1,0 +1,130 @@
+/* Parts of Swagger UI's look are hard to read or to use. Some colours are faint, descriptions are set tightly and run
+   wide, the edge of a text field can hardly be seen, the button of a list item touches its field, and on a phone parts
+   of an answer are cut off or covered. These rules change only that. With them the label of a control or a badge has a
+   contrast of at least 4.5 to 1 with what is behind it, all other text at least 7 to 1, and the edge of a field or a
+   menu at least 3 to 1. */
+
+/* The descriptions that the OpenAPI document gives, some of them several lines long. Swagger UI would centre a
+   paragraph that is narrower than its column. */
+.swagger-ui .renderedMarkdown p {
+	line-height: 1.5;
+	max-width: 62ch;
+	margin-left: 0;
+}
+
+/* Swagger UI's edge is a very light grey. A field whose value is refused keeps its red edge. */
+.swagger-ui input[type='text'] {
+	border-color: #767676;
+}
+
+/* The room between the field of a list item and its button, also where a phone puts the button below the field. */
+.swagger-ui .json-schema-form-item input {
+	margin-right: 8px;
+	margin-bottom: 8px;
+}
+
+/* Grey texts take the colour that Swagger UI gives its other text. */
+.swagger-ui .parameter__in,
+.swagger-ui .json-schema-2020-12-expand-deep-button,
+.swagger-ui .json-schema-2020-12-keyword--description,
+.swagger-ui .response-col_status .response-undocumented {
+	color: #3b4151;
+}
+
+.swagger-ui .info a,
+.swagger-ui .info a:hover {
+	color: #0b4f8a;
+}
+
+.swagger-ui .markdown code,
+.swagger-ui .renderedMarkdown code {
+	color: #6200b3;
+}
+
+.swagger-ui .json-schema-2020-12__attribute--primary {
+	color: #36367a;
+}
+
+.swagger-ui .response-control-media-type__accept-message {
+	color: #005c00;
+}
+
+/* The star that marks a required field. */
+.swagger-ui .json-schema-2020-12-property--required > .json-schema-2020-12:first-of-type > .json-schema-2020-12-head
+	.json-schema-2020-12__title::after {
+	color: #8a0000;
+}
+
+/* The highlighter writes this red into the element itself. */
+.swagger-ui .microlight span[style*='color: rgb(211, 99, 99)'] {
+	color: #ffb4b4 !important;
+}
+
+/* The white labels of badges and buttons need a darker ground. */
+.swagger-ui .info .title small {
+	background: #5b6170;
+}
+
+.swagger-ui .info .title small.version-stamp {
+	background-color: #4d6b02;
+}
+
+.swagger-ui .opblock.opblock-get .opblock-summary-method,
+.swagger-ui .btn.execute {
+	background-color: #1565b0;
+	border-color: #1565b0;
+}
+
+.swagger-ui .download-contents {
+	background: #5b6170;
+}
+
+.swagger-ui .json-schema-2020-12__constraint {
+	background-color: #5a32a3;
+}
+
+.swagger-ui .json-schema-2020-12__constraint--string {
+	background-color: #6b4600;
+}
+
+.swagger-ui .btn.cancel {
+	border-color: #b00020;
+	color: #b00020;
+}
+
+@media (max-width: 480px) {
+	/* The three columns of a table of answers don't fit beside each other: the table leaves its operation and cuts the
+	   box of the media type. Each answer stands in one column instead, without the names of the columns. */
+	.swagger-ui .responses-table thead {
+		display: none;
+	}
+
+	.swagger-ui .responses-table,
+	.swagger-ui .responses-table tbody,
+	.swagger-ui .responses-table tr,
+	.swagger-ui .responses-table td {
+		display: block;
+	}
+
+	/* Without the name of its column, "No links" means nothing to a reader. No answer of this document has links. The
+	   column has to come back when one gets them. */
+	.swagger-ui .responses-table .response-col_links {
+		display: none;
+	}
+
+	/* Less room around the answers, so that the box of the media type is wide enough. */
+	.swagger-ui .responses-inner {
+		padding: 20px 8px;
+	}
+
+	/* The box of the media type takes the whole column, so that it shows application/problem+json whole. */
+	.swagger-ui .responses-table .response-control-media-type {
+		flex: 1;
+		margin-right: 0;
+	}
+
+	/* The buttons for the body of an answer lie over its text, so they get a strip of their own below it. */
+	.swagger-ui .live-responses-table .highlight-code {
+		padding-bottom: 50px;
+	}
+}

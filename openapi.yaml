@@ -1,0 +1,372 @@
+openapi: 3.1.0
+info:
+  title: dedisrvqry
+  version: v1
+  # In a folded block, two empty lines are what Markdown reads as the end of a paragraph.
+  description: >-
+    Offers of dedicated servers in one format, read from the lists that the providers publish, called feeds here.
+    Each offer's `source` names its feed, and a provider can have several feeds. Prices are in euros without VAT.
+    `price` is per month, and `setup_fee` is paid once. A Hetzner price includes the server's IPv4 address. A server
+    that a feed marks as sold out stays in the list and is marked. Some feeds list only servers that can be ordered.
+    When such a server is sold out, it disappears from the feed and from this list.
+
+
+    Hetzner's offers are also on its own pages: the [server finder](https://www.hetzner.com/dedicated-rootserver/) and
+    the [server auction](https://www.hetzner.com/sb/). The auction is read from Hetzner's JSON file. Hetzner points
+    programs to a Markdown file with the same servers, but that file doesn't tell fast NVMe drives from other SSDs. So
+    it is read only when the JSON file is gone or can't be used, and an NVMe drive then shows as `ssd`.
+tags:
+  - name: Offers
+    description: What the providers offer now
+  - name: Service
+    description: Where the answers come from
+paths:
+  /v1/offers:
+    get:
+      tags: [Offers]
+      operationId: listOffers
+      summary: Find servers by CPU, RAM, price and country
+      description: >-
+        An offer has to match every filter that you set. If you give one filter several values, one of them is enough.
+        An offer whose CPU is not in the CPU table has no known vendor, cores or year, so a filter on any of these leaves
+        it out, and sorting by cores or year puts it last. A feed's offers are missing until it has been read
+        successfully for the first time. `/v1/health` shows whether that has happened.
+      parameters:
+        - name: provider
+          in: query
+          description: Only offers of these providers. `/v1/health` lists them. For several values, repeat the parameter.
+          schema: { type: array, items: { type: string, minLength: 1, examples: [hetzner] } }
+        - name: source
+          in: query
+          description: >-
+            Only offers from these feeds. A provider can have several, and `/v1/health` lists them. For several values,
+            repeat the parameter.
+          schema: { type: array, items: { type: string, minLength: 1, examples: [hetzner-auction] } }
+        - name: country
+          in: query
+          description: >-
+            Only servers in these countries, as two-letter codes (ISO 3166-1 alpha-2). For several values, repeat the
+            parameter, as in `country=DE&country=FI`.
+          schema: { type: array, items: { type: string, minLength: 1, pattern: '^[A-Z]{2}$', examples: [DE] } }
+        - name: cpu_vendor
+          in: query
+          description: >-
+            Only servers with a CPU of these vendors, `intel` or `amd`. For several values, repeat the parameter, as in
+            `cpu_vendor=intel&cpu_vendor=amd`.
+          schema: { type: array, items: { type: string, minLength: 1, examples: [amd] } }
+        - name: price_min
+          in: query
+          description: The lowest monthly price in euros, such as `49.90`.
+          schema: { type: string, pattern: '^[0-9]+(\.[0-9]{1,2})?$' }
+        - name: price_max
+          in: query
+          description: The highest monthly price in euros, such as `120`.
+          schema: { type: string, pattern: '^[0-9]+(\.[0-9]{1,2})?$' }
+        - name: ram_gb_min
+          in: query
+          description: The least RAM in GB.
+          schema: { type: integer, minimum: 0 }
+        - name: ram_gb_max
+          in: query
+          description: The most RAM in GB.
+          schema: { type: integer, minimum: 0 }
+        - name: cores_min
+          in: query
+          description: The fewest cores of the whole server.
+          schema: { type: integer, minimum: 0 }
+        - name: cores_max
+          in: query
+          description: The most cores of the whole server.
+          schema: { type: integer, minimum: 0 }
+        - name: cpu_year_min
+          in: query
+          description: The earliest year in which the CPU came out.
+          schema: { type: integer, minimum: 0 }
+        - name: cpu_year_max
+          in: query
+          description: The latest year in which the CPU came out.
+          schema: { type: integer, minimum: 0 }
+        - name: available
+          in: query
+          description: '`true` for servers that can be ordered now, `false` for those that a feed marks as sold out. Without it you get both.'
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          description: >-
+            What to sort by. A leading `-` sorts from high to low. Offers whose value is unknown come last either way.
+            Offers with equal values are ordered by `price`, then `source`, then `id`, each ascending.
+          schema:
+            type: string
+            enum: [price, -price, ram_gb, -ram_gb, cores, -cores, cpu_year, -cpu_year]
+            default: price
+        - name: limit
+          in: query
+          description: How many offers to return, at most 200.
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: offset
+          in: query
+          description: How many offers to skip before the first one returned.
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: One page of the offers that match
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OffersPage' }
+              # The provider, its feeds and its prices in the examples are invented.
+              example:
+                offers:
+                  - source: example-host-auction
+                    provider: example-host
+                    id: '1042'
+                    cpu:
+                      name: AMD Ryzen 9 5950X
+                      sockets: 1
+                      matched:
+                        key: ryzen-5950x
+                        vendor: amd
+                        family: Ryzen 9
+                        model: Ryzen 9 5950X
+                        year: 2020
+                        cores_per_socket: 16
+                        threads_per_socket: 32
+                    cores: 16
+                    threads: 32
+                    ram_gb: 128
+                    disks: [{ count: 2, size_gb: 3840, kind: nvme }]
+                    location: { country: DE, site: DC1 }
+                    price: { amount: '123.45', currency: EUR }
+                    setup_fee: null
+                    availability: { available: true, quantity: 1, lead_time_hours: null }
+                    fetched_at: '2026-01-15T09:30:01Z'
+                total: 1
+                limit: 50
+                offset: 0
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /v1/health:
+    get:
+      tags: [Service]
+      operationId: getHealth
+      summary: See when each feed was last read
+      description: >-
+        `ok` means that every feed's last reading succeeded. `degraded` means that there are offers, but some feed's last
+        reading failed or its first one has not finished. `starting` means that there are no offers yet and some feed's
+        first reading has not finished. `failing` means that the first reading of every feed is over, and none of them
+        has given offers yet. The HTTP status stays 200 while old offers are still shown, so a monitor should read
+        `status` as well.
+      responses:
+        '200':
+          description: There are offers, and the status is `ok` or `degraded`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example:
+                status: ok
+                sources:
+                  - source: example-host-auction
+                    provider: example-host
+                    interval_seconds: 300
+                    offers: 1
+                    last_attempt: '2026-01-15T09:30:00Z'
+                    last_success: '2026-01-15T09:30:01Z'
+                    consecutive_failures: 0
+                    last_error: null
+                    next_attempt: '2026-01-15T09:35:01Z'
+        '503':
+          description: There are no offers yet, and the status is `starting` or `failing`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example:
+                status: failing
+                sources:
+                  - source: example-host-auction
+                    provider: example-host
+                    interval_seconds: 300
+                    offers: 0
+                    last_attempt: '2026-01-15T09:30:00Z'
+                    last_success: null
+                    consecutive_failures: 1
+                    last_error: 'GET https://example.com/auction: 503 Service Unavailable'
+                    next_attempt: '2026-01-15T09:35:00Z'
+        '500': { $ref: '#/components/responses/InternalError' }
+  /v1/cpus:
+    get:
+      tags: [Service]
+      operationId: listCPUs
+      summary: See the CPU table
+      description: >-
+        The CPUs whose year, cores and threads are known. The data is adapted from English Wikipedia under
+        [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Each entry links to the revision of the Wikipedia
+        page that it was read from. Some Wikipedia pages take a table from another page. The link then shows the table as
+        it is today, which can differ from what was read.
+      responses:
+        '200':
+          description: The whole CPU table with its licence
+          content: { application/json: { schema: { $ref: '#/components/schemas/CPUTable' } } }
+        '500': { $ref: '#/components/responses/InternalError' }
+components:
+  responses:
+    BadRequest:
+      description: >-
+        The request cannot be accepted, for one of these reasons. A parameter is unknown. A value is empty, malformed,
+        out of range or not one of those that the parameter accepts. A parameter that takes one value is given twice. A
+        minimum is above its maximum. The query string does not parse. `detail` names the parameter when one is at fault
+        and says what is wrong with it. Otherwise it says what is wrong with the query string.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { type: 'about:blank', title: Bad Request, status: 400,
+            detail: 'price_min: "abc" is not a number such as 49.90' }
+    InternalError:
+      description: The service failed, and its log has the cause
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    OffersPage:
+      type: object
+      additionalProperties: false
+      required: [offers, total, limit, offset]
+      properties:
+        offers: { type: array, items: { $ref: '#/components/schemas/Offer' } }
+        total: { type: integer, minimum: 0, description: How many offers match on all pages together }
+        limit: { type: integer }
+        offset: { type: integer }
+    Offer:
+      type: object
+      description: >-
+        One server configuration at one site, for one price. A GPU isn't read, so no field says whether a server has one.
+      additionalProperties: false
+      required: [source, provider, id, cpu, cores, threads, ram_gb, disks, location, price, setup_fee, availability, fetched_at]
+      properties:
+        source: { type: string }
+        provider: { type: string }
+        id: { type: string, description: Unique within its feed }
+        cpu: { $ref: '#/components/schemas/CPU' }
+        cores: { type: [integer, 'null'], description: 'Cores of the whole server, or null when the CPU is not in the CPU table' }
+        threads: { type: [integer, 'null'], description: 'Threads of the whole server, or null when the CPU is not in the CPU table' }
+        ram_gb: { type: integer, minimum: 1 }
+        disks: { type: array, items: { $ref: '#/components/schemas/Disk' } }
+        location: { $ref: '#/components/schemas/Location' }
+        price:
+          $ref: '#/components/schemas/Money'
+          description: A server that can be configured has the price of the base configuration that the offer shows.
+        setup_fee:
+          description: The one-time fee, or null when the provider states none
+          oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }]
+        availability: { $ref: '#/components/schemas/Availability' }
+        fetched_at: { type: string, format: date-time, description: When the offer was read from its feed }
+    CPU:
+      type: object
+      additionalProperties: false
+      required: [name, sockets, matched]
+      properties:
+        name: { type: string, description: The CPU as the provider writes it }
+        sockets: { type: integer, minimum: 1 }
+        matched:
+          description: >-
+            The CPU's entry in the CPU table, or null when it has none. The data is adapted from English Wikipedia under
+            CC BY-SA 4.0. `/v1/cpus` links each entry to the revision of the page that it was read from.
+          oneOf: [{ $ref: '#/components/schemas/MatchedCPU' }, { type: 'null' }]
+    MatchedCPU:
+      type: object
+      additionalProperties: false
+      required: [key, vendor, family, model, year, cores_per_socket, threads_per_socket]
+      properties:
+        key: { type: string }
+        vendor: { type: string }
+        family: { type: string }
+        model: { type: string }
+        year: { type: integer }
+        cores_per_socket: { type: integer, minimum: 1 }
+        threads_per_socket: { type: integer, minimum: 1 }
+    Disk:
+      type: object
+      additionalProperties: false
+      required: [count, size_gb, kind]
+      properties:
+        count: { type: integer, minimum: 1 }
+        size_gb: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [nvme, ssd, hdd] }
+    Location:
+      type: object
+      additionalProperties: false
+      required: [country, site]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+        site: { type: string, description: The provider's own name for the place }
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^[0-9]+\.[0-9]{2}$', examples: ['79.00'] }
+        currency: { type: string, const: EUR }
+    Availability:
+      type: object
+      additionalProperties: false
+      required: [available, quantity, lead_time_hours]
+      properties:
+        available: { type: boolean }
+        quantity: { type: [integer, 'null'], minimum: 0, description: 'Servers in stock, or null when the provider does not say' }
+        lead_time_hours: { type: [integer, 'null'], minimum: 0, description: 'Hours until delivery, or null when the provider does not say' }
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, sources]
+      properties:
+        status: { type: string, enum: [ok, degraded, starting, failing] }
+        sources: { type: array, items: { $ref: '#/components/schemas/SourceStatus' } }
+    SourceStatus:
+      type: object
+      additionalProperties: false
+      required: [source, provider, interval_seconds, offers, last_attempt, last_success, consecutive_failures, last_error, next_attempt]
+      properties:
+        source: { type: string }
+        provider: { type: string }
+        interval_seconds: { type: integer, minimum: 1 }
+        offers: { type: integer, minimum: 0, description: How many offers in the list come from this feed }
+        last_attempt: { type: [string, 'null'], format: date-time, description: 'When the last reading began, or null before the first one' }
+        last_success: { type: [string, 'null'], format: date-time, description: 'When the last successful reading ended, or null when none has succeeded yet' }
+        consecutive_failures: { type: integer, minimum: 0, description: How many readings in a row have failed up to now }
+        last_error: { type: [string, 'null'], description: 'Why the last finished reading failed, or null when it succeeded or none has finished yet' }
+        next_attempt: { type: [string, 'null'], format: date-time, description: 'When the next reading begins, or null while the feed is being read' }
+    CPUTable:
+      type: object
+      additionalProperties: false
+      required: [license, attribution, cpus]
+      properties:
+        license:
+          type: object
+          additionalProperties: false
+          required: [name, url]
+          properties:
+            name: { type: string }
+            url: { type: string }
+        attribution: { type: string }
+        cpus: { type: array, items: { $ref: '#/components/schemas/CPUEntry' } }
+    CPUEntry:
+      type: object
+      additionalProperties: false
+      required: [key, vendor, family, model, year, cores_per_socket, threads_per_socket, source_page, revision, source_url]
+      properties:
+        key: { type: string }
+        vendor: { type: string }
+        family: { type: string }
+        model: { type: string }
+        year: { type: integer }
+        cores_per_socket: { type: integer, minimum: 1 }
+        threads_per_socket: { type: integer, minimum: 1 }
+        source_page: { type: string, description: The title of the Wikipedia page that the entry was read from }
+        revision: { type: integer, description: The number of the revision that was read }
+        source_url: { type: string, description: The Wikipedia address of that revision }
+    Problem:
+      type: object
+      description: An error in the form of RFC 9457
+      additionalProperties: false
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, const: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

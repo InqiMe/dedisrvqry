@@ -1,0 +1,5 @@
+# Full recordings of the providers' responses stay on the machine that recorded them.
+/tests/testdata/raw/
+
+# The program, built at the module root.
+/dedisrvqry
