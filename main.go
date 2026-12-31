@@ -1,7 +1,7 @@
-// Dedisrvqry collects the offers of dedicated servers from the providers' feeds on a schedule, and fetches the newest
-// CPU table from GitHub once a day. It answers queries about the offers through a REST API under /v1/, and serves the
-// API's documentation page at /docs/. Start it with "dedisrvqry", which listens on 127.0.0.1:8080, or name another
-// address with "-listen <host>:<port>".
+// Dedisrvqry finds dedicated servers at Hetzner, in the server auction and the regular line-up. It reads both lists on
+// a schedule, and fetches the newest CPU table from GitHub once a day. It answers queries about the offers through a
+// REST API under /v1/, and serves the API's documentation page at /docs/, where you can search in the browser. Start it
+// with "dedisrvqry", which listens on 127.0.0.1:8080, or name another address with "-listen <host>:<port>".
 package main
 
 import (

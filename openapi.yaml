@@ -6,9 +6,10 @@ info:
   description: >-
     Offers of dedicated servers in one format, read from the lists that the providers publish, called feeds here.
     Each offer's `source` names its feed, and a provider can have several feeds. Prices are in euros without VAT.
-    `price` is per month, and `setup_fee` is paid once. A Hetzner price includes the server's IPv4 address. A server
-    that a feed marks as sold out stays in the list and is marked. Some feeds list only servers that can be ordered.
-    When such a server is sold out, it disappears from the feed and from this list.
+    `price` is per month, and `setup_fee` is paid once. A Hetzner price includes the server's IPv4 address. Hetzner's
+    feeds mark no server as sold out, so `available` is `true` for every offer. A sold server disappears from the
+    auction's feed, and from this list with the next download. The feed of the regular line-up doesn't say what is in
+    stock.
 
 
     Hetzner's offers are also on its own pages: the [server finder](https://www.hetzner.com/dedicated-rootserver/) and
@@ -88,7 +89,7 @@ paths:
           schema: { type: integer, minimum: 0 }
         - name: available
           in: query
-          description: '`true` for servers that can be ordered now, `false` for those that a feed marks as sold out. Without it you get both.'
+          description: '`false` for servers that a feed marks as sold out, `true` for all others. Hetzner''s feeds mark none.'
           schema: { type: boolean }
         - name: sort
           in: query
